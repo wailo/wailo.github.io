@@ -129,7 +129,7 @@ const layouts: Record<LayoutName, LayoutPreset> = {
     },
   },
   pilot: {
-    columns: [62, 38],
+    columns: [75, 25],
     panels: {
       cockpit: 88,
       autopilot: 12,
@@ -271,8 +271,8 @@ const activeColumns = computed(() => {
     const visible = isColumnVisible(column, preset)
     let normalSize = visible ? (savedColumns?.[columnIndex] ?? preset.columns[columnIndex]) : 0
     if (props.layout === 'pilot') {
-      if (columnIndex === 0) normalSize = pilotDeckVisible ? (savedColumns?.[0] ?? 62) : 100
-      if (columnIndex === 1) normalSize = pilotDeckVisible ? (savedColumns?.[1] ?? 38) : 0
+      if (columnIndex === 0) normalSize = pilotDeckVisible ? (savedColumns?.[0] ?? 75) : 100
+      if (columnIndex === 1) normalSize = pilotDeckVisible ? (savedColumns?.[1] ?? 25) : 0
     }
     const maximizedSize =
       maximizedColumnIndex < 0

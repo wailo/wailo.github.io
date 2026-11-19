@@ -38,12 +38,12 @@ flowchart TD
 flowchart LR
   subgraph Pilot["PILOT LAYOUT"]
     direction LR
-    subgraph Left["Cockpit column · 62%"]
+    subgraph Left["Cockpit column · 75%"]
       direction TB
       Cockpit["Cockpit<br/>always visible"]:::docked
       Autopilot["Autopilot<br/>A/P toggle"]:::docked
     end
-    subgraph Right["Teaching deck · 38%"]
+    subgraph Right["Teaching deck · 25%"]
       direction TB
       Console["Console<br/>CONSOLE toggle"]:::docked
       Plots["Plots<br/>PLOTS toggle"]:::docked
@@ -69,7 +69,7 @@ flowchart LR
 | Console   | `CONSOLE`      | Independent docked panel |
 | Plots     | `PLOTS`        | Independent docked panel |
 
-The cockpit column is fixed at `62%`; the teaching deck is `38%`. The deck exists while either Console or Plots is visible. Docked toggles do not affect overlay visibility.
+The cockpit column defaults to `75%`; the teaching deck defaults to `25%`. Both remain user-resizable, and the saved sizes are restored. The deck exists while either Console or Plots is visible. Docked toggles do not affect overlay visibility.
 
 ## 3. Pilot overlay rules
 
