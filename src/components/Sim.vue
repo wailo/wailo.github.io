@@ -580,7 +580,7 @@ import MissionHUD from './MissionHUD.vue'
 import AirportBody from './AirportBody.vue'
 import AirportSurface from './AirportSurface.vue'
 import { RemoteCallManager, RemoteCall, RemoteEvent } from '../RemoteCallManager'
-import type { JoystickInput } from './Joystick.vue'
+import type { JoystickInput, JoystickSwitch } from './Joystick.vue'
 import { applyJoystickChanges } from '../JoystickControls'
 import { trackSimulationValues } from '../SimulationValues'
 import { airportStatus, snapshotAirport, type ApproachRepositionRequest } from '../AirportState'
@@ -1929,6 +1929,38 @@ const computedJoystickOptions = computed(() =>
       },
 )
 
+// The header carries the parking brake; the engine section carries the fuel
+// cut-off. Both come from the metadata, so the C172 gets one switch and the
+// B747 gets four without the panel naming either aircraft.
+const joystickParkingBrake = computed<JoystickSwitch | undefined>(() => {
+  const brake = (flightModelProps.value as Record<string, SimulationProperties>).parking_brake
+  if (!brake) return undefined
+  return {
+    id: brake.id,
+    label: 'PARK BRK',
+    value: Boolean(brake.inputValue),
+    title: brake.label,
+  }
+})
+
+const joystickFuelSwitches = computed<JoystickSwitch[]>(() => {
+  const properties = flightModelProps.value as Record<string, SimulationProperties>
+  return Object.keys(properties)
+    .filter((id) => /^engine(_[1-4])?_fuel_switch_state$/.test(id))
+    .sort()
+    .map((id) => {
+      const property = properties[id]
+      // B747 switches are numbered; the C172 has a single engine, shown as 1.
+      const engineNumber = id.match(/_([1-4])_/)?.[1]
+      return {
+        id,
+        label: engineNumber ?? '1',
+        value: Boolean(property.inputValue),
+        title: property.label,
+      }
+    })
+})
+
 const joystickProps = computed(() => ({
   externalInputs: computedJoystickInputs.value,
   combinedThrottle: activeAircraftType.value === 'B747',
@@ -1936,6 +1968,8 @@ const joystickProps = computed(() => ({
   actualGear: computedJoystickInputs.value.actualGear,
   flapOptions: computedJoystickOptions.value.flaps,
   gearOptions: computedJoystickOptions.value.gear,
+  parkingBrake: joystickParkingBrake.value,
+  fuelSwitches: joystickFuelSwitches.value,
 }))
 
 const handleJoystickInput = (changes: Partial<JoystickInput>) => {

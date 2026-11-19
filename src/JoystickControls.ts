@@ -35,13 +35,25 @@ type JoystickModel = Partial<Record<Field, number>> & {
  * Throttle moves carry exactly one thrust channel (see throttleFromSlider): the
  * engine treats the two setters as one lever, so writing both would let the
  * reverser write stomp a forward throttle back to idle.
+ *
+ * Switches are keyed by metadata id (`parking_brake`, `engine_1_fuel_switch_state`)
+ * and only written when the model already exposes the same boolean, so an
+ * aircraft without that switch is a no-op rather than a stray setter call.
  */
 export function applyJoystickChanges(model: JoystickModel, changes: Partial<JoystickInput>) {
-  const keys = Object.keys(changes) as Array<keyof JoystickInput>
+  const keys = Object.keys(changes).filter((key): key is keyof typeof fields => key in fields)
   for (const key of keys) {
     const field = fields[key]
     const value = changes[key]
-    if (!field || value === undefined || !Number.isFinite(value) || value === model[field]) continue
+    if (value === undefined || !Number.isFinite(value) || value === model[field]) continue
     model[`set_${field}`]?.(value)
+  }
+
+  for (const [id, value] of Object.entries(changes.switches ?? {})) {
+    if (typeof value !== 'boolean') continue
+    const target = model as Record<string, unknown>
+    if (typeof target[id] !== 'boolean' || target[id] === value) continue
+    const setter = target[`set_${id}`]
+    if (typeof setter === 'function') (setter as (next: boolean) => unknown).call(model, value)
   }
 }

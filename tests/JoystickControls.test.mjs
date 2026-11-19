@@ -16,11 +16,28 @@ const fields = {
   elevatorTrim: 'elevator_trim_position',
   rudderTrim: 'rudder_trim_position',
 }
+const switchFields = [
+  'parking_brake',
+  'engine_fuel_switch_state',
+  'engine_1_fuel_switch_state',
+  'engine_2_fuel_switch_state',
+  'engine_3_fuel_switch_state',
+  'engine_4_fuel_switch_state',
+]
+
 function fixture() {
   const calls = []
   const model = {}
   for (const field of Object.values(fields)) {
     model[field] = 0
+    model[`set_${field}`] = function (value) {
+      assert.equal(this, model)
+      calls.push([field, value])
+      this[field] = value
+    }
+  }
+  for (const field of switchFields) {
+    model[field] = false
     model[`set_${field}`] = function (value) {
       assert.equal(this, model)
       calls.push([field, value])
@@ -79,4 +96,60 @@ test('one changed axis results in one mirrored call per peer, not seven', () => 
     30,
   )
   assert.equal(messages[0][0].path.at(-1), 'set_engine_throttle_position')
+})
+
+test('a switch change writes only that switch, and only when its value changes', () => {
+  const { model, calls } = fixture()
+  applyJoystickChanges(model, { switches: { parking_brake: true } })
+  assert.deepEqual(calls, [['parking_brake', true]])
+  assert.equal(model.parking_brake, true)
+
+  // The metadata getter has already caught up, so the same command is a no-op.
+  applyJoystickChanges(model, { switches: { parking_brake: true } })
+  assert.equal(calls.length, 1)
+})
+
+test('engine fuel switches are independent', () => {
+  const { model, calls } = fixture()
+  applyJoystickChanges(model, { switches: { engine_2_fuel_switch_state: true } })
+  assert.deepEqual(calls, [['engine_2_fuel_switch_state', true]])
+  assert.equal(model.engine_1_fuel_switch_state, false)
+  assert.equal(model.engine_3_fuel_switch_state, false)
+  assert.equal(model.engine_4_fuel_switch_state, false)
+  assert.equal(model.parking_brake, false)
+})
+
+test('unknown or malformed switches are ignored', () => {
+  const { model, calls } = fixture()
+  delete model.set_parking_brake
+  applyJoystickChanges(model, {
+    switches: {
+      parking_brake: true,
+      unknown_switch: true,
+      engine_fuel_switch_state: 'on',
+    },
+  })
+  assert.deepEqual(calls, [])
+})
+
+test('switching a system leaves every axis untouched', () => {
+  const { model, calls } = fixture()
+  model.elevator_position = 0.7
+  applyJoystickChanges(model, { switches: { parking_brake: true } })
+  assert.deepEqual(calls, [['parking_brake', true]])
+  assert.equal(model.elevator_position, 0.7)
+  assert.equal(model.engine_throttle_position, 0)
+})
+
+test('a switch change mirrors one setter call per peer', () => {
+  const { model } = fixture()
+  const messages = Array.from({ length: 30 }, () => [])
+  const manager = new RemoteCallManager((call) => messages.forEach((peer) => peer.push(call)))
+  manager.wrapObject('flightModel', model, ['set_'])
+  applyJoystickChanges(model, { switches: { parking_brake: true } })
+  assert.equal(
+    messages.reduce((sum, peer) => sum + peer.length, 0),
+    30,
+  )
+  assert.equal(messages[0][0].path.at(-1), 'set_parking_brake')
 })
