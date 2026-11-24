@@ -209,14 +209,14 @@
             >
               <span class="col-start-2 text-center">
                 <span class="opacity-60">ELEV</span>
-                <span class="ml-1 tabular-nums text-simActiveButton">
+                <span class="ml-1 inline-block w-6 text-right tabular-nums text-simActiveButton">
                   {{ signedPercent(input.elevator) }}
                 </span>
                 <span class="ml-1 opacity-60">↑</span>
               </span>
               <span ref="ailLabelRef" class="row-start-2 text-right">
                 <span class="opacity-60">AIL</span>
-                <span class="ml-1 tabular-nums text-simActiveButton">
+                <span class="ml-1 inline-block w-6 text-right tabular-nums text-simActiveButton">
                   {{ signedPercent(input.aileron) }}
                 </span>
                 <span class="ml-1 opacity-60">↔</span>
