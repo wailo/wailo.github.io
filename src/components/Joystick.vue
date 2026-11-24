@@ -72,15 +72,16 @@
     </div>
 
     <div
+      ref="joystickGridRef"
       class="joystick-grid grid min-h-0 flex-1 grid-cols-[minmax(120px,0.9fr)_minmax(180px,1.6fr)] gap-px overflow-auto"
     >
       <section class="flex min-h-[140px] min-w-0 flex-col joystick-section p-1.5">
         <h3 class="mb-1 border-b border-panelBorder pb-1 text-[9px] tracking-[0.18em] opacity-70">
           ENGINE
         </h3>
-        <div class="flex min-h-0 flex-1 flex-col gap-2 pt-1">
-          <div class="flex min-h-0 flex-1 items-stretch justify-center gap-3">
-            <div class="flex min-h-0 flex-col items-center gap-1">
+        <div class="flex min-h-fit flex-1 flex-col gap-2 pt-1">
+          <div class="flex min-h-fit flex-1 items-stretch justify-center gap-3">
+            <div class="flex min-h-fit flex-col items-center gap-1">
               <div class="text-center text-[8px]">
                 <span class="block opacity-70">THR</span>
                 <span class="block opacity-50">Throttle</span>
@@ -88,10 +89,10 @@
                   {{ throttleReadout }}
                 </span>
               </div>
-              <div class="relative flex min-h-0 flex-1 justify-center">
+              <div class="relative flex min-h-fit flex-1 justify-center">
                 <div
                   ref="throttleBaseRef"
-                  class="relative h-full min-h-20 w-[18px] touch-none cursor-ns-resize border border-simElementBorder bg-simInputBackground focus-visible:outline focus-visible:outline-1 focus-visible:outline-simActiveButton"
+                  class="relative h-full w-[18px] touch-none cursor-ns-resize border border-simElementBorder bg-simInputBackground focus-visible:outline focus-visible:outline-1 focus-visible:outline-simActiveButton"
                   role="slider"
                   tabindex="0"
                   aria-label="Engine thrust"
@@ -137,7 +138,7 @@
 
             <div
               v-if="input.mixture !== undefined"
-              class="flex min-h-0 flex-col items-center gap-1"
+              class="flex min-h-fit flex-col items-center gap-1"
             >
               <div class="text-center text-[8px]">
                 <span class="block opacity-70">MIX</span>
@@ -146,10 +147,10 @@
                   {{ percent(input.mixture) }}%
                 </span>
               </div>
-              <div class="relative flex min-h-0 flex-1 justify-center">
+              <div class="relative flex min-h-fit flex-1 justify-center">
                 <div
                   ref="mixtureBaseRef"
-                  class="relative h-full min-h-20 w-[18px] touch-none cursor-ns-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                  class="relative h-full w-[18px] touch-none cursor-ns-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
                   @pointerdown="startMixtureDrag"
                 >
                   <!-- Tick Marks -->
@@ -201,10 +202,10 @@
         <h3 class="mb-1 border-b border-panelBorder pb-1 text-[9px] tracking-[0.18em] opacity-70">
           FLIGHT CONTROLS
         </h3>
-        <div class="flex min-h-0 flex-1 flex-col gap-2 pt-1">
-          <div class="flex min-h-0 flex-1 items-center justify-center">
+        <div ref="flightContentRef" class="flex min-h-fit flex-1 flex-col gap-2 pt-1">
+          <div class="flex min-h-fit flex-1 items-center justify-center">
             <div
-              class="grid w-full max-w-[220px] grid-cols-[auto_minmax(36px,1fr)] grid-rows-[auto_auto] items-center gap-x-1 gap-y-0.5 text-[8px]"
+              class="grid w-fit max-w-full grid-cols-[auto_auto] grid-rows-[auto_auto] items-center justify-center gap-x-1 gap-y-0.5 text-[8px]"
             >
               <span class="col-start-2 text-center">
                 <span class="opacity-60">ELEV</span>
@@ -213,7 +214,7 @@
                 </span>
                 <span class="ml-1 opacity-60">↑</span>
               </span>
-              <span class="row-start-2 text-right">
+              <span ref="ailLabelRef" class="row-start-2 text-right">
                 <span class="opacity-60">AIL</span>
                 <span class="ml-1 tabular-nums text-simActiveButton">
                   {{ signedPercent(input.aileron) }}
@@ -222,7 +223,8 @@
               </span>
               <div
                 ref="rightBaseRef"
-                class="relative col-start-2 row-start-2 aspect-square w-full touch-none cursor-crosshair overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative col-start-2 row-start-2 aspect-square touch-none cursor-crosshair overflow-hidden border border-simElementBorder bg-simInputBackground"
+                :style="{ width: `${stickSize}px` }"
                 @pointerdown="startRightDrag"
               >
                 <div class="absolute inset-x-0 top-1/2 h-px bg-panelBorder/50"></div>
@@ -237,7 +239,7 @@
           </div>
 
           <!-- Rudder and trim share one row language: label left, slider right. -->
-          <div class="flex w-full shrink-0 flex-col gap-1.5">
+          <div ref="trimStackRef" class="flex w-full shrink-0 flex-col gap-1.5">
             <div class="flex w-full items-center gap-2 text-[8px]">
               <span class="w-12 shrink-0 opacity-60">RUDDER</span>
               <div
@@ -375,6 +377,17 @@ const rightBaseRef = ref<HTMLDivElement | null>(null)
 const elevTrimRef = ref<HTMLDivElement | null>(null)
 const ailTrimRef = ref<HTMLDivElement | null>(null)
 const rudTrimRef = ref<HTMLDivElement | null>(null)
+const joystickGridRef = ref<HTMLDivElement | null>(null)
+const flightContentRef = ref<HTMLDivElement | null>(null)
+const trimStackRef = ref<HTMLDivElement | null>(null)
+const ailLabelRef = ref<HTMLSpanElement | null>(null)
+
+// The stick is the one control that can give up a lot of room, so size it in
+// pixels from the space the flight section actually has instead of letting it
+// stretch and push the trim rows out of the panel.
+const STICK_MIN = 48
+const STICK_MAX = 200
+const stickSize = ref(120)
 
 // Unified component state matching JoystickInput interface
 const input = reactive<JoystickInput>({
@@ -547,9 +560,34 @@ const syncPositionsFromControls = () => {
 
 let resizeObserver: ResizeObserver | null = null
 
+/**
+ * Size the stick square from the room the flight section really has, so a short
+ * panel scales the stick down instead of letting it overlap the trim rows.
+ */
+function updateStickSize() {
+  const grid = joystickGridRef.value
+  const content = flightContentRef.value
+  const trim = trimStackRef.value
+  if (!grid || !content || !trim) return
+
+  const gridRect = grid.getBoundingClientRect()
+  const contentRect = content.getBoundingClientRect()
+  // Grid top to content top, unchanged by scrolling; 6 px is the section's
+  // bottom padding. Below the stick grid sit the 4 px top padding, the 8 px
+  // gap, the trim stack and the ELEV row (label + row gap).
+  const contentAvailable = grid.clientHeight - (contentRect.top - gridRect.top + grid.scrollTop) - 6
+  const availableHeight = contentAvailable - 4 - 8 - trim.offsetHeight - 12
+  const ailWidth = ailLabelRef.value?.getBoundingClientRect().width ?? 0
+  const availableWidth = content.clientWidth - ailWidth - 4
+  const size = Math.floor(Math.min(availableHeight, availableWidth, STICK_MAX))
+  stickSize.value = Math.max(STICK_MIN, size)
+}
+
 onMounted(() => {
   syncPositionsFromControls()
+  updateStickSize()
   resizeObserver = new ResizeObserver(() => {
+    updateStickSize()
     syncPositionsFromControls()
   })
   if (throttleBaseRef.value) resizeObserver.observe(throttleBaseRef.value)
@@ -559,6 +597,10 @@ onMounted(() => {
   if (elevTrimRef.value) resizeObserver.observe(elevTrimRef.value)
   if (ailTrimRef.value) resizeObserver.observe(ailTrimRef.value)
   if (rudTrimRef.value) resizeObserver.observe(rudTrimRef.value)
+  if (joystickGridRef.value) resizeObserver.observe(joystickGridRef.value)
+  if (flightContentRef.value) resizeObserver.observe(flightContentRef.value)
+  if (trimStackRef.value) resizeObserver.observe(trimStackRef.value)
+  if (ailLabelRef.value) resizeObserver.observe(ailLabelRef.value)
 })
 
 // --- External Input Sync ---
