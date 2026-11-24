@@ -17,6 +17,7 @@ const props = withDefaults(
     hiddenTabs?: string[]
     variant?: 'panel' | 'drawer'
     panelId?: string
+    initialTab?: string
     translucent?: boolean
   }>(),
   {
@@ -25,6 +26,7 @@ const props = withDefaults(
     hiddenTabs: () => [],
     variant: 'panel',
     panelId: 'flight-model',
+    initialTab: '',
     translucent: false,
   },
 )
@@ -33,6 +35,7 @@ const emit = defineEmits<{
   (event: 'maximize', panelId: string): void
   (event: 'close'): void
   (event: 'joystick-input', changes: Partial<JoystickInput>): void
+  (event: 'tab-change', tabName: string): void
 }>()
 
 const flightModelFilter = ref('')
@@ -116,8 +119,10 @@ onBeforeMount(() => {
     :status="props.status"
     :tab-status="{ Airport: props.airportStatus }"
     :hidden-tabs="props.hiddenTabs"
+    :initial-tab="props.initialTab"
     :translucent="props.translucent"
     @header-dblclick="props.variant === 'panel' && emit('maximize', props.panelId)"
+    @tab-change="(tabName: string) => emit('tab-change', tabName)"
   >
     <template #header-actions>
       <button

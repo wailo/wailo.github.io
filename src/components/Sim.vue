@@ -1,7 +1,7 @@
 <template>
   <div
     ref="fullscreenContainer"
-    class="container relative max-w-full h-screen gap-1 p-1 bg-simBackground"
+    class="container relative flex h-screen max-w-full flex-col gap-1 bg-simBackground p-1"
     :class="`layout-${layout}`"
   >
     <div
@@ -40,6 +40,7 @@
     </div>
 
     <ResizableSimLayout
+      class="min-h-0 flex-1"
       ref="resizableLayoutRef"
       :layout="layout"
       :maximized-panel="maximizedPanelId"
@@ -110,38 +111,9 @@
                 :layout-controls="cockpitLayoutControls"
               />
 
-              <MissionHUD
-                v-if="sim_module_loaded && isPilotMode"
-                :phase="lessonPhase"
-                :title="missionTitle || 'Free flight'"
-                :message-title="latestPrompt.title"
-                :message-text="latestPrompt.text"
-                :pending="userActionPending"
-                :console-open="pilotConsoleOpen"
-                :plots-open="pilotPlotsOpen"
-                :autopilot-open="pilotAutopilotOpen"
-                :airport-open="airportDrawerOpen"
-                :controls-open="controlsDrawerOpen"
-                :classroom-open="classroomDrawerOpen"
-                :lessons-open="lessonsOpen"
-                :airflow-open="airflowOpen"
-                :whiteboard-open="whiteboardOpen"
-                :classroom-status="classRoomComponentState ? 'Online' : 'Offline'"
-                :attention="pilotAttention"
-                @toggle-console="toggleConsolePanel"
-                @toggle-plots="togglePlotsPanel"
-                @toggle-airflow="toggleAirflowPanel"
-                @toggle-whiteboard="toggleWhiteboardPanel"
-                @toggle-autopilot="toggleAutopilotPanel"
-                @toggle-airport="toggleAirportPanel"
-                @toggle-controls="toggleControlsDrawer"
-                @toggle-lessons="toggleLessonsPanel"
-                @toggle-classroom="toggleClassroomDrawer"
-              />
-
               <aside
                 v-if="sim_module_loaded && isPilotMode && controlsDrawerOpen"
-                class="absolute right-2 top-2 bottom-14 z-20 flex w-[30rem] max-w-[94%] flex-col overflow-hidden rounded border border-panelBorder bg-transparent shadow-2xl backdrop-blur-sm"
+                class="absolute right-2 top-2 bottom-2 z-20 flex w-[30rem] max-w-[94%] flex-col overflow-hidden rounded border border-panelBorder bg-transparent shadow-2xl backdrop-blur-sm"
                 aria-label="Flight controls"
                 @click.stop
                 @keydown.esc="controlsDrawerOpen = false"
@@ -153,7 +125,9 @@
                   :groups="groupedSimProps"
                   :joystick-props="joystickProps"
                   :hidden-tabs="['Airport']"
+                  :initial-tab="controlsDrawerTab"
                   @joystick-input="handleJoystickInput"
+                  @tab-change="handleControlsTabChange"
                   @close="controlsDrawerOpen = false"
                 />
               </aside>
@@ -162,7 +136,7 @@
                    Controls, so only one drawer is open at a time. -->
               <aside
                 v-if="sim_module_loaded && isPilotMode && airportDrawerOpen"
-                class="absolute right-2 top-2 bottom-14 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
+                class="absolute right-2 top-2 bottom-2 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
                 aria-label="Airport and approaches"
                 @click.stop
                 @keydown.esc="airportDrawerOpen = false"
@@ -180,7 +154,7 @@
 
               <aside
                 v-if="sim_module_loaded && isPilotMode && classroomDrawerOpen"
-                class="absolute right-2 top-2 bottom-14 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
+                class="absolute right-2 top-2 bottom-2 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
                 aria-label="Classroom and account"
                 @click.stop
                 @keydown.esc="classroomDrawerOpen = false"
@@ -217,7 +191,7 @@
               <aside
                 v-if="sim_module_loaded"
                 v-show="lessonsOpen && isPilotMode"
-                class="absolute inset-x-2 top-2 bottom-14 z-20 flex min-h-0 flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
+                class="absolute inset-x-2 top-2 bottom-2 z-20 flex min-h-0 flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
                 aria-label="Lessons"
                 @click.stop
                 @keydown.esc="lessonsOpen = false"
@@ -249,7 +223,7 @@
               <div
                 v-if="sim_module_loaded && isPilotMode"
                 v-show="airflowOpen || whiteboardOpen"
-                class="pilot-tool-overlays absolute inset-x-2 top-8 bottom-14 z-20"
+                class="pilot-tool-overlays absolute inset-x-2 top-8 bottom-2 z-20"
                 :data-paired="airflowOpen && whiteboardOpen ? 'true' : 'false'"
               >
                 <aside v-if="airflowOpen" class="min-h-0 min-w-0" aria-label="Airflow">
@@ -546,6 +520,38 @@
         </Panel>
       </template>
     </ResizableSimLayout>
+
+    <MissionHUD
+      v-if="sim_module_loaded && isPilotMode"
+      :phase="lessonPhase"
+      :title="missionTitle || 'Free flight'"
+      :message-title="latestPrompt.title"
+      :message-text="latestPrompt.text"
+      :pending="userActionPending"
+      :console-open="pilotConsoleOpen"
+      :plots-open="pilotPlotsOpen"
+      :autopilot-open="pilotAutopilotOpen"
+      :airport-open="airportDrawerOpen"
+      :controls-open="controlsDrawerOpen && controlsDrawerTab === 'Controls'"
+      :joystick-open="controlsDrawerOpen && controlsDrawerTab === 'Joystick'"
+      :classroom-open="classroomDrawerOpen"
+      :lessons-open="lessonsOpen"
+      :airflow-open="airflowOpen"
+      :whiteboard-open="whiteboardOpen"
+      :classroom-status="classRoomComponentState ? 'Online' : 'Offline'"
+      :attention="pilotAttention"
+      @toggle-console="toggleConsolePanel"
+      @toggle-plots="togglePlotsPanel"
+      @toggle-airflow="toggleAirflowPanel"
+      @toggle-whiteboard="toggleWhiteboardPanel"
+      @toggle-autopilot="toggleAutopilotPanel"
+      @toggle-airport="toggleAirportPanel"
+      @toggle-controls="toggleControlsDrawer"
+      @toggle-joystick="toggleJoystickDrawer"
+      @toggle-lessons="toggleLessonsPanel"
+      @toggle-classroom="toggleClassroomDrawer"
+      @open-console="focusConsolePanel"
+    />
   </div>
 </template>
 
@@ -1261,6 +1267,10 @@ const maximizedPanelId = ref<string | null>(null)
 const lessonPhase = ref<'brief' | 'fly' | 'debrief'>('brief')
 const missionTitle = ref('')
 const controlsDrawerOpen = ref(false)
+// The Controls drawer hosts several destinations. Remember the last tab so the
+// drawer and the HUD buttons agree on where the user is.
+type ControlsDrawerTab = 'Controls' | 'Joystick'
+const controlsDrawerTab = ref<ControlsDrawerTab>('Controls')
 const classroomDrawerOpen = ref(false)
 const lessonsOpen = ref(false)
 const airflowOpen = ref(false)
@@ -1382,9 +1392,36 @@ const toggleWhiteboardPanel = () => {
   whiteboardOpen.value = !whiteboardOpen.value
 }
 
+const handleControlsTabChange = (tabName: string) => {
+  if (tabName === 'Controls' || tabName === 'Joystick') controlsDrawerTab.value = tabName
+}
+
 const toggleControlsDrawer = () => {
   if (!isPilotMode.value) return
-  setPilotOverlay(controlsDrawerOpen.value ? null : 'controls')
+  if (!controlsDrawerOpen.value) {
+    // Resume the remembered tab so reopening does not reset the drawer.
+    setPilotOverlay('controls')
+    return
+  }
+  if (controlsDrawerTab.value !== 'Controls') {
+    controlsDrawerTab.value = 'Controls'
+    return
+  }
+  setPilotOverlay(null)
+}
+
+const toggleJoystickDrawer = () => {
+  if (!isPilotMode.value) return
+  if (!controlsDrawerOpen.value) {
+    controlsDrawerTab.value = 'Joystick'
+    setPilotOverlay('controls')
+    return
+  }
+  if (controlsDrawerTab.value !== 'Joystick') {
+    controlsDrawerTab.value = 'Joystick'
+    return
+  }
+  setPilotOverlay(null)
 }
 
 const toggleClassroomDrawer = () => {

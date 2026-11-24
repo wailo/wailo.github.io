@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+
 type Phase = 'brief' | 'fly' | 'debrief'
 type Attention = 'console' | 'plots' | 'instruments' | null
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     phase?: Phase
     title?: string
@@ -14,6 +16,7 @@ withDefaults(
     autopilotOpen?: boolean
     airportOpen?: boolean
     controlsOpen?: boolean
+    joystickOpen?: boolean
     classroomOpen?: boolean
     lessonsOpen?: boolean
     airflowOpen?: boolean
@@ -32,6 +35,7 @@ withDefaults(
     autopilotOpen: true,
     airportOpen: false,
     controlsOpen: false,
+    joystickOpen: false,
     classroomOpen: false,
     lessonsOpen: false,
     airflowOpen: false,
@@ -47,11 +51,60 @@ const emit = defineEmits<{
   (event: 'toggle-autopilot'): void
   (event: 'toggle-airport'): void
   (event: 'toggle-controls'): void
+  (event: 'toggle-joystick'): void
   (event: 'toggle-classroom'): void
   (event: 'toggle-lessons'): void
   (event: 'toggle-airflow'): void
   (event: 'toggle-whiteboard'): void
+  (event: 'open-console'): void
 }>()
+
+// The HUD shows a one-line preview of the latest console message. A message
+// that does not fit gets an explicit MORE cue instead of silently clipping.
+const consoleTextView = ref<HTMLElement | null>(null)
+const consoleHasOverflow = ref(false)
+let consoleResizeObserver: ResizeObserver | null = null
+
+const consoleTooltip = computed(
+  () => [props.messageTitle, props.messageText].filter(Boolean).join('\n') || 'No console messages',
+)
+
+const measureConsoleOverflow = () => {
+  const element = consoleTextView.value
+  if (!element) {
+    consoleHasOverflow.value = false
+    return
+  }
+  consoleHasOverflow.value = element.scrollWidth > element.clientWidth + 1
+}
+
+const observeConsoleText = () => {
+  consoleResizeObserver?.disconnect()
+  consoleResizeObserver = null
+  const element = consoleTextView.value
+  if (!element) {
+    consoleHasOverflow.value = false
+    return
+  }
+  consoleResizeObserver = new ResizeObserver(measureConsoleOverflow)
+  consoleResizeObserver.observe(element)
+  measureConsoleOverflow()
+}
+
+onMounted(observeConsoleText)
+onBeforeUnmount(() => {
+  consoleResizeObserver?.disconnect()
+  consoleResizeObserver = null
+})
+
+watch(
+  () => [props.messageText, props.consoleOpen],
+  async () => {
+    await nextTick()
+    observeConsoleText()
+  },
+  { flush: 'post' },
+)
 
 const phaseLabel: Record<Phase, string> = {
   brief: 'BRIEF',
@@ -79,11 +132,37 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
     </div>
 
     <div class="mission-hud__console">
-      <span class="mission-hud__tag">CONSOLE</span>
-      <span class="mission-hud__console-copy">
+      <!-- Full card while the console panel is closed; it is the only place the
+           latest message is visible, so clicking it opens the transcript. -->
+      <button
+        v-if="!consoleOpen"
+        type="button"
+        class="mission-hud__console-card"
+        :title="consoleTooltip"
+        :aria-label="`Open console${messageTitle ? `: ${messageTitle}` : ''}`"
+        @click.stop="emit('open-console')"
+      >
+        <span class="mission-hud__tag">CONSOLE</span>
+        <span class="mission-hud__console-copy">
+          <span v-if="messageTitle" class="mission-hud__console-title">{{ messageTitle }}</span>
+          <span ref="consoleTextView" class="mission-hud__console-text">
+            {{ messageText || 'No console messages' }}
+          </span>
+        </span>
+        <span v-if="consoleHasOverflow" class="mission-hud__more" aria-hidden="true">MORE →</span>
+      </button>
+
+      <!-- Compact status while the transcript is visible, so the message body
+           is not duplicated and the ribbon keeps its size. -->
+      <div
+        v-else
+        class="mission-hud__console-card mission-hud__console-card--compact"
+        :title="messageTitle || undefined"
+      >
+        <span class="mission-hud__tag">CONSOLE · OPEN</span>
         <span v-if="messageTitle" class="mission-hud__console-title">{{ messageTitle }}</span>
-        <span class="mission-hud__console-text">{{ messageText || 'No console messages' }}</span>
-      </span>
+      </div>
+
       <span v-if="attention" class="mission-hud__look">
         LOOK: {{ attentionLabel[attention] }}
       </span>
@@ -164,6 +243,16 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
       <button
         type="button"
         class="mission-hud__button"
+        :data-active="joystickOpen ? 'true' : 'false'"
+        :aria-pressed="joystickOpen"
+        :aria-label="joystickOpen ? 'Close joystick' : 'Open joystick'"
+        @click.stop="emit('toggle-joystick')"
+      >
+        JOYSTICK
+      </button>
+      <button
+        type="button"
+        class="mission-hud__button"
         :data-active="lessonsOpen ? 'true' : 'false'"
         :aria-pressed="lessonsOpen"
         :aria-label="lessonsOpen ? 'Close lessons' : 'Open lessons'"
@@ -189,39 +278,31 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 
 <style scoped>
 .mission-hud {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  left: 0.5rem;
-  z-index: 30;
   display: flex;
+  flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.45rem;
   min-height: 2.6rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid rgb(var(--color-panelBorder));
   border-radius: 0.35rem;
-  background: rgb(var(--color-panelContentBackground) / 0.9);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(6px);
+  background: rgb(var(--color-panelHeaderBackground));
   color: rgb(var(--color-secondary));
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 0.65rem;
   line-height: 1.2;
-  pointer-events: none;
 }
 
 .mission-hud[data-pending='true'] {
   border-color: rgb(var(--color-panelActive));
-  box-shadow:
-    0 0 0 1px rgb(var(--color-panelActive) / 0.35),
-    0 8px 24px rgb(0 0 0 / 0.28);
+  box-shadow: 0 0 0 1px rgb(var(--color-panelActive) / 0.35);
 }
 
-.mission-hud[data-attention='plots'] .mission-hud__console,
-.mission-hud[data-attention='console'] .mission-hud__console,
-.mission-hud[data-attention='instruments'] .mission-hud__console {
-  border-left-color: rgb(var(--color-panelActive) / 0.7);
+.mission-hud[data-attention='plots'] .mission-hud__console-card,
+.mission-hud[data-attention='console'] .mission-hud__console-card,
+.mission-hud[data-attention='instruments'] .mission-hud__console-card {
+  border-color: rgb(var(--color-panelActive) / 0.7);
 }
 
 .mission-hud__mission {
@@ -265,8 +346,51 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   align-items: center;
   gap: 0.4rem;
   min-width: 0;
-  padding-left: 0.6rem;
-  border-left: 1px solid rgb(var(--color-panelBorder));
+}
+
+.mission-hud__console-card {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  height: 1.9rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid rgb(var(--color-panelBorder));
+  border-radius: 0.25rem;
+  background: rgb(var(--color-panelContentBackground));
+  color: rgb(var(--color-secondary));
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mission-hud__console-card:hover {
+  border-color: rgb(var(--color-panelActive) / 0.8);
+}
+
+.mission-hud__console-card:focus-visible {
+  outline: 1px solid rgb(var(--color-panelActive));
+  outline-offset: 1px;
+}
+
+.mission-hud__console-card--compact {
+  cursor: default;
+}
+
+.mission-hud__console-card--compact:hover {
+  border-color: rgb(var(--color-panelBorder));
+}
+
+.mission-hud__more {
+  flex: none;
+  padding: 0.08rem 0.28rem;
+  border: 1px solid rgb(var(--color-panelActive) / 0.6);
+  border-radius: 0.2rem;
+  background: rgb(var(--color-panelActive) / 0.12);
+  font-size: 0.48rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .mission-hud__tag {
@@ -278,6 +402,7 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 
 .mission-hud__console-copy {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0.05rem;
   min-width: 0;
@@ -321,8 +446,11 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 .mission-hud__actions {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.2rem;
+  margin-left: auto;
 }
 
 .mission-hud__button {
@@ -340,7 +468,6 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   font-size: 0.5rem;
   letter-spacing: 0.08em;
   cursor: pointer;
-  pointer-events: auto;
 }
 
 .mission-hud__button:hover {
@@ -401,15 +528,13 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 }
 
 @media (max-width: 860px) {
-  .mission-hud__tag,
   .mission-hud__look,
-  .mission-hud__console-copy {
+  .mission-hud__console-title {
     display: none;
   }
 
-  .mission-hud__console {
-    flex: 1;
-    padding-left: 0.3rem;
+  .mission-hud__console-card {
+    padding: 0.05rem 0.3rem;
   }
 
   .mission-hud__button--classroom {

@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watchEffect, useSlots, PropType } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+  watchEffect,
+  useSlots,
+  PropType,
+} from 'vue'
 
 const props = defineProps({
   status: {
@@ -22,6 +31,12 @@ const props = defineProps({
     type: Array as PropType<string[]>,
     default: () => [],
   },
+  // Tab to select when the panel mounts or when this prop changes. Falls back
+  // to the first visible tab.
+  initialTab: {
+    type: String,
+    default: '',
+  },
   // Per-tab status overrides, keyed by slot name. A tab that is not listed
   // keeps the panel status.
   tabStatus: {
@@ -36,6 +51,7 @@ const props = defineProps({
 
 const emit = defineEmits<{
   (event: 'header-dblclick', panelId: string): void
+  (event: 'tab-change', tabName: string): void
 }>()
 
 // Dynamic tab detection via named slots
@@ -49,6 +65,7 @@ const statusLabel = computed(() => {
 })
 const tabDisplayNames: Record<string, string> = {
   Controls: 'CONTROLS',
+  Joystick: 'JOYSTICK',
   'Flight-Data': 'FLIGHT DATA',
   Console: 'CONSOLE',
   Classroom: 'CLASSROOM',
@@ -57,7 +74,10 @@ const tabDisplayNames: Record<string, string> = {
 }
 
 const setActiveTab = (tabName: string) => {
-  if (tabMap.value.some((tab) => tab.name === tabName)) activeTab.value = tabName
+  if (!tabMap.value.some((tab) => tab.name === tabName)) return
+  if (activeTab.value === tabName) return
+  activeTab.value = tabName
+  emit('tab-change', tabName)
 }
 
 const requestActiveTab = (tabName: string) => {
@@ -103,9 +123,20 @@ watchEffect(() => {
     }))
 
   if (!tabMap.value.some((tab) => tab.name === activeTab.value)) {
-    activeTab.value = tabMap.value[0]?.name ?? null
+    const preferred = props.initialTab
+    activeTab.value =
+      preferred && tabMap.value.some((tab) => tab.name === preferred)
+        ? preferred
+        : (tabMap.value[0]?.name ?? null)
   }
 })
+
+watch(
+  () => props.initialTab,
+  (tabName) => {
+    if (tabName) setActiveTab(tabName)
+  },
+)
 </script>
 
 <template>
@@ -130,18 +161,20 @@ watchEffect(() => {
       @dblclick="props.panelId && emit('header-dblclick', props.panelId)"
     >
       <!-- TABS -->
-      <div class="flex h-full gap-1 text-secondary">
+      <div class="flex h-full min-w-0 items-stretch gap-0.5 text-secondary">
         <button
           v-for="tab in tabMap"
           :key="tab.name"
+          type="button"
+          :aria-pressed="activeTab === tab.name"
           @click="requestActiveTab(tab.name)"
           :class="[
-            'px-1 rounded-t flex items-center uppercase transition-none',
+            'flex h-full min-w-0 items-center whitespace-nowrap rounded-t border-b-2 px-1.5 text-xs uppercase tracking-wide transition-colors',
             tabMap.length > 1
               ? activeTab === tab.name
-                ? 'font-medium text-secondary opacity-100'
-                : 'text-xs opacity-50 hover:opacity-100'
-              : 'font-medium text-secondary opacity-100',
+                ? 'border-panelActive bg-panelActive/20 font-semibold text-secondary'
+                : 'border-transparent text-secondary/60 hover:bg-panelHeaderBackground hover:text-secondary'
+              : 'border-transparent font-medium text-secondary',
           ]"
         >
           {{ tab.display }}

@@ -35,22 +35,26 @@ flowchart TD
 ## 2. Pilot layout
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph Pilot["PILOT LAYOUT"]
-    direction LR
-    subgraph Left["Cockpit column · 75%"]
-      direction TB
-      Cockpit["Cockpit<br/>always visible"]:::docked
-      Autopilot["Autopilot<br/>A/P toggle"]:::docked
+    direction TB
+    subgraph Workspace["Workspace · fills the space above the HUD"]
+      direction LR
+      subgraph Left["Cockpit column · 75%"]
+        direction TB
+        Cockpit["Cockpit<br/>always visible"]:::docked
+        Autopilot["Autopilot<br/>A/P toggle"]:::docked
+      end
+      subgraph Right["Teaching deck · 25%"]
+        direction TB
+        Console["Console<br/>CONSOLE toggle"]:::docked
+        Plots["Plots<br/>PLOTS toggle"]:::docked
+      end
     end
-    subgraph Right["Teaching deck · 25%"]
-      direction TB
-      Console["Console<br/>CONSOLE toggle"]:::docked
-      Plots["Plots<br/>PLOTS toggle"]:::docked
-    end
+    HUD["HUD · solid footer row<br/>always visible"]:::hud
   end
 
-  HUD["HUD<br/>always on top"]:::hud
+  Workspace -. hosts .-> HUD
   HUD -. controls .-> Cockpit
   HUD -. controls .-> Console
   HUD -. controls .-> Airport["Airport overlay<br/>AIRPORT toggle"]:::primary
@@ -69,7 +73,7 @@ flowchart LR
 | Console   | `CONSOLE`      | Independent docked panel |
 | Plots     | `PLOTS`        | Independent docked panel |
 
-The cockpit column defaults to `75%`; the teaching deck defaults to `25%`. Both remain user-resizable, and the saved sizes are restored. The deck exists while either Console or Plots is visible. Docked toggles do not affect overlay visibility.
+The cockpit column defaults to `75%`; the teaching deck defaults to `25%`. Both remain user-resizable, and the saved sizes are restored. The deck exists while either Console or Plots is visible. Docked toggles do not affect overlay visibility. The HUD is a solid footer row below the workspace: the workspace shrinks to make room for it, so no panel, canvas or overlay is ever behind it.
 
 ## 3. Pilot overlay rules
 
@@ -104,7 +108,7 @@ flowchart TD
 1. Opening a primary overlay closes Airflow and Whiteboard.
 2. Opening Airflow or Whiteboard closes the primary overlay.
 3. Airflow and Whiteboard can be open together.
-4. The HUD stays above all overlays and remains available.
+4. The HUD is a docked footer row outside the workspace, so it never covers the cockpit or an overlay and remains available.
 5. The deck remains visible while overlays cover the cockpit.
 6. Tool panels have their own close button.
 7. In Pilot, Airflow and Whiteboard tabs are hidden; they are accessed through the HUD.
@@ -112,11 +116,16 @@ flowchart TD
 
 ### HUD active states
 
-| HUD button                                | Reflects                   |
-| ----------------------------------------- | -------------------------- |
-| `CONSOLE`, `PLOTS`, `A/P`                 | Docked panel visibility    |
-| `AIRFLOW`, `BOARD`                        | Tool overlay visibility    |
-| `CONTROLS`, `LESSONS`, `AIRPORT`, `CLASS` | Primary overlay visibility |
+| HUD button                    | Reflects                                    |
+| ----------------------------- | ------------------------------------------- |
+| `CONSOLE`, `PLOTS`, `A/P`     | Docked panel visibility                     |
+| `AIRFLOW`, `BOARD`            | Tool overlay visibility                     |
+| `AIRPORT`, `LESSONS`, `CLASS` | Primary overlay visibility                  |
+| `CONTROLS`, `JOYSTICK`        | Controls drawer visibility and selected tab |
+
+`CONTROLS` and `JOYSTICK` address tabs inside the same drawer, so users do not have to open the drawer and hunt for the tab. The drawer remembers its last tab: `CONTROLS` reopens it on the remembered tab, while `JOYSTICK` always opens the Joystick tab. Only the button matching the visible tab is highlighted, so the active state always says where you are. The drawer's own tab bar stays visible as a secondary switcher, and changing tabs there updates the HUD highlight.
+
+The HUD message card is a notification, not a transcript. While the Console panel is closed it shows the latest message, clipped to one line; when the text does not fit, a `MORE →` cue appears and clicking the card opens Console at the latest message. While the Console panel is visible the card collapses to a compact `CONSOLE · OPEN` strip with the title only, so the message body is not shown twice and the ribbon keeps its size.
 
 ## 4. Instructor layout
 
@@ -200,13 +209,13 @@ flowchart LR
   class Opaque opaque;
 ```
 
-| Surface                                          | Opacity                     | Reason                                                       |
-| ------------------------------------------------ | --------------------------- | ------------------------------------------------------------ |
-| Lessons, Whiteboard, Airflow, Classroom, Airport | Opaque                      | Reading, drawing, and focused instruction                    |
-| Controls / Joystick surface                      | ~82%                        | Keeps the scene visible while the pilot manipulates controls |
-| Controls / Joystick header                       | ~88%                        | Title and controls remain readable                           |
-| Buttons, sliders, inputs, labels                 | Opaque                      | Operability and contrast                                     |
-| HUD                                              | Translucent + backdrop blur | Always reachable without fully blocking the scene            |
+| Surface                                          | Opacity                    | Reason                                                       |
+| ------------------------------------------------ | -------------------------- | ------------------------------------------------------------ |
+| Lessons, Whiteboard, Airflow, Classroom, Airport | Opaque                     | Reading, drawing, and focused instruction                    |
+| Controls / Joystick surface                      | ~82%                       | Keeps the scene visible while the pilot manipulates controls |
+| Controls / Joystick header                       | ~88%                       | Title and controls remain readable                           |
+| Buttons, sliders, inputs, labels                 | Opaque                     | Operability and contrast                                     |
+| HUD                                              | Opaque (solid header tone) | Own footer row below the workspace; nothing is behind it     |
 
 Opacity applies to surface backgrounds only. Text and interactive controls do not become transparent.
 
