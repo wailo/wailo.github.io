@@ -426,12 +426,16 @@ test('AI validation loads on demand and discards replaced or unmounted requests'
 function codeEditorFixture(props, failCreation = false) {
   const scope = effectScope()
   const calls = [],
-    models = []
+    models = [],
+    actions = [],
+    saves = []
   const diagnostics = []
   let change, markerChange
   let markers = []
   const monaco = {
     MarkerSeverity: { Error: 8 },
+    KeyMod: { CtrlCmd: 2048 },
+    KeyCode: { KeyS: 49 },
     Uri: { parse: (value) => ({ toString: () => value }) },
     typescript: {
       ScriptTarget: { ES2020: 1 },
@@ -483,6 +487,14 @@ function codeEditorFixture(props, failCreation = false) {
         calls.push(options.theme)
         return {
           setModel() {},
+          addAction(action) {
+            actions.push(action)
+            return {
+              dispose() {
+                calls.push('action')
+              },
+            }
+          },
           setPosition(position) {
             calls.push(['position', position])
           },
@@ -546,6 +558,10 @@ function codeEditorFixture(props, failCreation = false) {
             diagnostics.push(value)
             return
           }
+          if (name === 'save') {
+            saves.push(true)
+            return
+          }
           assert.equal(name, 'update:value')
           props.value = value
         },
@@ -557,6 +573,8 @@ function codeEditorFixture(props, failCreation = false) {
     ...api,
     calls,
     models,
+    actions,
+    saves,
     diagnostics,
     updateMarkers(next, resources = [models[0].uri]) {
       markers = next
@@ -618,6 +636,17 @@ test('code tab preserves edits and themes, disposing models and definitions on e
   await nextTick()
   assert.equal(second.models[0].getValue(), 'replacement lesson')
   second.close()
+})
+
+test('Cmd/Ctrl+S in the code editor requests a save', () => {
+  const f = codeEditorFixture(shallowReactive({ value: 'code', isDarkMode: false }))
+  f.mount()
+  const action = f.actions.find((candidate) => candidate.id === 'lesson.save')
+  assert.ok(action, 'the editor must register a save action')
+  assert.deepEqual(action.keybindings, [2048 | 49])
+  action.run()
+  assert.equal(f.saves.length, 1)
+  f.close()
 })
 
 test('failed editor mount releases types without creating a model before editor initialization', () => {

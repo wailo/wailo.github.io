@@ -299,6 +299,8 @@
           <template v-if="lessonAccountId">
             <button
               class="action-button"
+              title="Save lesson (⌘S / Ctrl+S)"
+              aria-keyshortcuts="Control+S Meta+S"
               :disabled="savingLesson || loadingLesson || !ModuleTitle.trim()"
               @click="saveLesson(false)"
             >
@@ -367,6 +369,7 @@
           :is-dark-mode="isDarkMode"
           v-model:value="code"
           @diagnostics="codeDiagnostics = $event"
+          @save="requestSave"
         />
       </div>
       <aside
@@ -813,6 +816,18 @@ const saveLesson = async (copy: boolean) => {
   } finally {
     savingLesson.value = false
   }
+}
+// Cmd/Ctrl+S in the code editor runs the same action as the Save button.
+const requestSave = () => {
+  if (!lessonAccountId.value) {
+    void props.utilityFuncs.notifyUser(
+      'Save to account',
+      'Sign in to save this lesson to your account.',
+      4000,
+    )
+    return
+  }
+  void saveLesson(false)
 }
 const reloadSavedLesson = async () => {
   const record = loadedLesson.value

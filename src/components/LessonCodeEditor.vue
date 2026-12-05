@@ -19,6 +19,7 @@ const props = defineProps<{ value: string; isDarkMode: boolean }>()
 const emit = defineEmits<{
   'update:value': [value: string]
   diagnostics: [diagnostics: { source: string; errorCount: number }]
+  save: []
 }>()
 const container = ref<HTMLElement | null>(null)
 const editorError = ref('')
@@ -89,6 +90,12 @@ onMounted(() => {
       monaco.Uri.parse(`file:///public/LearningModules/lesson-${crypto.randomUUID()}.ts`),
     )
     editor.setModel(model)
+    editor.addAction({
+      id: 'lesson.save',
+      label: 'Save lesson',
+      keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
+      run: () => emit('save'),
+    })
     changes = editor.onDidChangeModelContent(() => {
       const value = model!.getValue()
       if (value !== props.value) emit('update:value', value)

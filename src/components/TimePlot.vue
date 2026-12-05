@@ -10,8 +10,10 @@
     >
       <!-- Buttons -->
       <div class="flex gap-1 pointer-events-auto">
+        <!-- The Data Display palette closes on any document click. Stop this one
+             from reaching that listener, or it closes the composer it opened. -->
         <button
-          @click="emit('editPlot', { plotId: plot.id, sourceIds: [...plot.sourceIds] })"
+          @click.stop="emit('editPlot', { plotId: plot.id, sourceIds: [...plot.sourceIds] })"
           class="border border-simElementBorder bg-opacity-60 text-secondary text-xs px-0.5 py-0.5 rounded hover:bg-simInputBackground"
           title="Add or remove series"
         >

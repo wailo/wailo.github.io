@@ -38,15 +38,27 @@ test('combined library defaults to All and composes source filters with search',
   )
   assert.equal(api.libraryTab.value, 'all')
   assert.equal(api.filteredLessons.value.length, 3)
-  assert.deepEqual(api.filteredLessonGroups.value[0].lessons.map(l => l.name), ['Altitude', 'Landing'])
+  assert.deepEqual(
+    api.filteredLessonGroups.value[0].lessons.map((l) => l.name),
+    ['Altitude', 'Landing'],
+  )
   api.libraryTab.value = 'mine'
-  assert.deepEqual(api.filteredLessons.value.map(l => l.id), ['saved:altitude'])
+  assert.deepEqual(
+    api.filteredLessons.value.map((l) => l.id),
+    ['saved:altitude'],
+  )
   lessonFilter.value = 'navigation'
   assert.equal(api.filteredLessonGroups.value.length, 0)
   api.libraryTab.value = 'demo'
-  assert.deepEqual(api.filteredLessons.value.map(l => l.id), ['routing'])
+  assert.deepEqual(
+    api.filteredLessons.value.map((l) => l.id),
+    ['routing'],
+  )
   lessonFilter.value = '  LANDING '
-  assert.deepEqual(api.filteredLessons.value.map(l => l.id), ['landing'])
+  assert.deepEqual(
+    api.filteredLessons.value.map((l) => l.id),
+    ['landing'],
+  )
   assert.equal(fileTree.value.Flight[0].name, 'Landing')
 })
 
@@ -97,6 +109,7 @@ function fixture() {
     'discardEdits',
     'applyLesson',
     'saveLesson',
+    'requestSave',
     'reloadSavedLesson',
     'loadFileContent',
   ]
@@ -187,4 +200,22 @@ test('a save completing after switching lessons does not switch the editor back'
   await saving
   assert.equal(f.code.value, 'other source')
   assert.equal(f.loadedLesson.value, null)
+})
+
+test('the save shortcut reuses the Save button and explains the signed-out case', () => {
+  const f = fixture()
+  f.applyLesson(record.title, 'draft', record.category, record.objectives, record, entry.id)
+  f.requestSave()
+  assert.equal(f.requests.length, 1)
+  assert.equal(f.requests[0].kind, 'save')
+  assert.equal(f.requests[0].draft.source, 'draft')
+  f.requests[0].resolve({ ...record, revision: 3 })
+
+  const signedOut = fixture()
+  signedOut.deps.lessonAccountId.value = null
+  signedOut.applyLesson('Local lesson', 'source')
+  signedOut.requestSave()
+  assert.equal(signedOut.requests.length, 0)
+  assert.equal(signedOut.notices.length, 1)
+  assert.match(signedOut.notices[0][0], /Save/)
 })
