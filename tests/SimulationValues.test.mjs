@@ -5,7 +5,7 @@ import Fuse from 'fuse.js'
 import { trackSimulationValues } from '../src/SimulationValues.ts'
 import { PlotBuffer } from '../src/PlotBuffer.ts'
 import { componentScript, declarations, evaluate } from './helpers/vue-script.mjs'
-import { model, simPropertiesFixture } from './helpers/sim-properties.mjs'
+import { model, simPropertiesFixture, world } from './helpers/sim-properties.mjs'
 
 test('linking metadata preserves getters, setters, enumerability and reads no values eagerly', () => {
   const tick = ref(0)
@@ -71,7 +71,7 @@ test('100 live ticks retain catalog, autopilot, groups, search index and joystic
     refs.forEach((r, i) => assert.equal(r.value, initial[i]))
     assert.equal(reading.value, 1000 + tick)
   }
-  assert.deepEqual(f.counts, { aircraft: 1, simulation: 1, autopilot: 1 })
+  assert.deepEqual(f.counts, { aircraft: 1, simulation: 1, autopilot: 1, world: 1 })
   f.flightModelFilter.value = 'altitude'
   assert.notEqual(f.filteredGroupedSimProps.value, initial[5])
   assert.equal(f.groupedSimProps.value, initial[4])
@@ -80,6 +80,53 @@ test('100 live ticks retain catalog, autopilot, groups, search index and joystic
       .flatMap(([, controls]) => controls)
       .every((c) => /altitude/i.test(c.id + c.label)),
   )
+})
+
+test('airport layers rebuild on the engine world-change signal, not on every tick', async () => {
+  const f = simPropertiesFixture()
+  f.initFlightModelParams()
+  const first = f.allSimProps.value
+  assert.equal(first.pavements_visible.inputValue, true)
+  assert.equal(first.runways_visible.inputValue, true)
+  assert.ok(f.groupedSimProps.value.airport.length > 0)
+
+  // Ticks with the same world keep the catalog: only a changed airport_world_id
+  // asks for a rebuild.
+  await f.updateSim()
+  assert.equal(f.counts.world, 1)
+  assert.equal(f.allSimProps.value, first)
+
+  // A simulation reset reallocates the world but keeps the airport id, so the
+  // callback is the only signal that the bound handle is stale.
+  const stale = f.deps.FlightSimModule.simulation.world
+  const replacement = world('EGLL')
+  replacement.runways_visible = false
+  f.deps.FlightSimModule.simulation.world = replacement
+  f.deps.FlightSimModule.simulation.airport_world_id++
+  await f.updateSim()
+  assert.equal(f.counts.world, 2)
+  assert.notEqual(f.allSimProps.value, first)
+  assert.equal(f.allSimProps.value.runways_visible.inputValue, false)
+
+  f.allSimProps.value.runways_visible.setterFunc()
+  assert.equal(replacement.runways_visible, true)
+  assert.equal(stale.runways_visible, true, 'the discarded world is untouched')
+})
+
+test('a new airport replaces the layer catalog through the same callback', async () => {
+  const f = simPropertiesFixture()
+  f.initFlightModelParams()
+  const first = f.allSimProps.value
+
+  const next = world('EHAM')
+  next.pavements_visible = false
+  f.deps.FlightSimModule.simulation.world = next
+  f.deps.FlightSimModule.simulation.airport_world_id++
+  await f.updateSim()
+
+  assert.equal(f.counts.world, 2)
+  assert.notEqual(f.allSimProps.value, first)
+  assert.equal(f.allSimProps.value.pavements_visible.inputValue, false)
 })
 
 test('stable data and airflow props still notify live consumers and sample current plots', async () => {
@@ -160,7 +207,7 @@ test('aircraft switch and same-type reset replace catalogs and bind controls to 
   assert.equal(f.computedJoystickOptions.value.gear.length, 3)
   assert.equal(f.computedJoystickInputs.value.throttle, 0.5)
   const oldModel = f.deps.FlightSimModule.flightModel
-  f.deps.FlightSimModule.flightModel = { ...model('c172'), engine_throttle_position: 0.1 }
+  f.deps.FlightSimModule.flightModel = model('c172', { engine_throttle_position: 0.1 })
   f.deps.FlightSimModule.simulation.flight_model = 0
   f.deps.FlightSimModule.simulation.flight_model_id++
   f.initFlightModelParams()
@@ -202,7 +249,7 @@ test('update loop propagates a replacement catalog before plotting and skips def
       samples.push(childSources.altitude_ft.inputValue)
     },
   }
-  f.deps.FlightSimModule.flightModel = { ...model('c172'), altitude_ft: 999 }
+  f.deps.FlightSimModule.flightModel = model('c172', { altitude_ft: 999 })
   await f.updateSim()
   assert.deepEqual(samples, [999])
   const pending = f.updateSim()

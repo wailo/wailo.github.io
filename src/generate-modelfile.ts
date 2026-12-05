@@ -54,6 +54,9 @@ function interfaceText(source: SourceFile, name: string, removeClassHandle = fal
     .filter((line) => {
       if (!/^\s{2}\S.*;\s*$/.test(line)) return true
       const member = line.trim()
+      // Nested object types close with the same `};` line as their parent, so
+      // deduplicating it would drop a brace and truncate the interface.
+      if (member === '};' || member === '}') return true
       if (seenMembers.has(member)) return false
       seenMembers.add(member)
       return true

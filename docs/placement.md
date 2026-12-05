@@ -53,8 +53,10 @@ Distance runs down the left gutter, the extended centreline runs down the
 middle, and side is read across it. The runway is open-topped and drawn in the
 centreline: the aircraft lands flying up the diagram. Its strip is the 0 NM
 target — the dot in the threshold markings marks the point — and clicking it
-places the aircraft at the threshold with `targetSpeedKt = 0`, so it holds there.
-The muted line above the strip shows course, glideslope and TCH.
+places the aircraft at the threshold with `targetSpeedKt = 0` and
+`altitudeOffsetFt = -100`, so it settles on the ground instead of hovering at the
+threshold crossing height. The muted line above the strip shows course,
+glideslope and TCH.
 
 Every other dot is one `approachReposition` call with the arguments below; the
 bar through the dot is the track over the ground, so a dot and its bar say
@@ -77,8 +79,10 @@ The lateral and heading columns are the fields' defaults: the target fills them
 in, and a typed value replaces them. The `distanceNm` column works the same way
 through `DIST`, so a typed distance replaces the row's for every target.
 
-Only the threshold forces a speed: the `SPD` field keeps its own value, so a
-threshold stop does not leave the next 3/6/9 NM placement at 0 kt.
+Only the threshold forces a speed and an altitude offset: clicking it sets `SPD`
+to `0` and `ALT OFS` to `-100` ft, so the panel shows the stop and the drop it
+requests. The next 3/6/9 NM placement returns both fields to their defaults, so a
+threshold placement does not leave that placement at 0 kt or below the path.
 
 On each side the 30° intercept is drawn inside the 90° base turn, so the dots
 nearest the centreline are the intercepts and the outermost dots are the base
@@ -113,9 +117,9 @@ returns to the source.
 | --------- | ------------------------------------ | ------- | ------------------ |
 | `DIST`    | the distance of the last target      | NM      | `distanceNm`       |
 | `LAT OFS` | the side of the last target clicked  | NM      | `lateralOffsetNm`  |
-| `ALT OFS` | 0                                    | feet    | `altitudeOffsetFt` |
+| `ALT OFS` | `0`; `-100` after the threshold      | feet    | `altitudeOffsetFt` |
 | `HDG OFS` | the track of the last target clicked | degrees | `headingOffsetDeg` |
-| `SPD`     | `180`                                | knots   | `targetSpeedKt`    |
+| `SPD`     | `180`; `0` after the threshold       | knots   | `targetSpeedKt`    |
 
 `DIST` is the distance from the threshold along the approach, so `6` is the 6 NM
 row and `4.5` is halfway between the 3 and 6 NM rows. It starts at `3` and follows
@@ -136,7 +140,7 @@ track relative to the final course, positive clockwise, so `0` flies the final
 course and `+30` turns 30° right of it.
 
 `SPD` is a fixed 180 kt approach speed, not the aircraft's current speed, so a
-placement always asks for the same speed.
+placement always asks for the same speed. Clicking the threshold sets it to `0`.
 
 Clicking a target pre-fills `DIST`, `LAT OFS` and `HDG OFS` with that target's
 distance, side and track, so the fields show the position the placement will use.
@@ -144,10 +148,14 @@ Typing a value overrides the pre-fill for every target — the bars in the diagr
 still show each target's own track — and clearing the field hands control back to
 the diagram.
 
-The threshold is a target like the others: it sets `distanceNm` to 0 and
-`targetSpeedKt` to 0 — whatever `DIST` holds — so the aircraft stops at the
-threshold, and it keeps the three offset fields, so clear `LAT OFS`, `ALT OFS` and
-`HDG OFS` to park it on the centreline at the threshold itself.
+The threshold is a target like the others: it sets `distanceNm` to 0,
+`targetSpeedKt` to 0 and `altitudeOffsetFt` to -100 — whatever `DIST` and
+`ALT OFS` hold — so the aircraft stops on the ground at the threshold. It fills
+`SPD` and `ALT OFS` with those values so the panel shows what it sends.
+It keeps the lateral and heading offsets, so clear `LAT OFS` and `HDG OFS` to
+park it on the centreline at the threshold itself. The next diagram target returns
+`SPD` and `ALT OFS` to their defaults unless they have been edited since the
+threshold.
 
 ## Airport data
 

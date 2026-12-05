@@ -314,15 +314,19 @@ const distanceNm = computed(() => {
 })
 
 const speedDraft = ref<string | null>(null)
+/** True while SPD shows the threshold stop rather than a speed for the next target. */
+let speedSetByThreshold = false
 const speedInput = computed({
   get: () => speedDraft.value ?? String(DEFAULT_SPEED_KT),
   set: (value: string) => {
     speedDraft.value = draftText(value)
+    speedSetByThreshold = false
   },
 })
 const targetSpeedKt = computed(() => {
   const entered = Number(speedInput.value)
-  if (Number.isFinite(entered) && entered > 0) return Math.round(entered)
+  // 0 is a valid target: the threshold placement stops the aircraft.
+  if (Number.isFinite(entered) && entered >= 0) return Math.round(entered)
   return DEFAULT_SPEED_KT
 })
 
@@ -343,10 +347,13 @@ const headingOffsetDeg = computed(() =>
 )
 
 const altitudeDraft = ref<string | null>(null)
+/** True while ALT OFS shows the threshold drop rather than the next target's offset. */
+let altitudeSetByThreshold = false
 const altitudeInput = computed({
   get: () => altitudeDraft.value ?? '0',
   set: (value: string) => {
     altitudeDraft.value = draftText(value)
+    altitudeSetByThreshold = false
   },
 })
 /** Added to the glide-path altitude, in feet. */
@@ -399,6 +406,16 @@ const placeOnApproach = (targetDistanceNm: number, track: PlacementTrack) => {
   trackDistanceNm.value = targetDistanceNm
   trackLateralOffsetNm.value = track.lateralSign * INTERCEPT_OFFSET_NM
   trackHeadingOffsetDeg.value = -track.lateralSign * track.angleDeg
+  // A threshold placement shows 0 kt and -100 ft; the next target returns to the
+  // untouched defaults.
+  if (speedSetByThreshold) {
+    speedDraft.value = null
+    speedSetByThreshold = false
+  }
+  if (altitudeSetByThreshold) {
+    altitudeDraft.value = null
+    altitudeSetByThreshold = false
+  }
   resetEmptyDrafts()
   emit('reposition-approach', {
     airportId: airportId.value,
@@ -415,14 +432,18 @@ const placeOnApproach = (targetDistanceNm: number, track: PlacementTrack) => {
   selectedTarget.value = fieldsOverridden() ? null : targetKey(targetDistanceNm, track)
 }
 
-// The threshold: 0 NM, inline with the final course, and stopped. The SPD field
-// keeps its own value, so a following 3/6/9 NM placement still has a speed.
+// The threshold: 0 NM, inline with the final course, stopped and 100 ft below the
+// glide path, so the aircraft settles on the ground rather than hovering at TCH.
 const placeAtThreshold = () => {
   const approach = selectedApproach.value
   if (!approach || !airportId.value) return
   trackDistanceNm.value = 0
   trackLateralOffsetNm.value = 0
   trackHeadingOffsetDeg.value = 0
+  speedDraft.value = '0'
+  speedSetByThreshold = true
+  altitudeDraft.value = '-100'
+  altitudeSetByThreshold = true
   resetEmptyDrafts()
   emit('reposition-approach', {
     airportId: airportId.value,
@@ -430,7 +451,7 @@ const placeAtThreshold = () => {
     distanceNm: 0,
     lateralOffsetNm: lateralOffsetNm.value,
     headingOffsetDeg: headingOffsetDeg.value,
-    altitudeOffsetFt: altitudeOffsetFt.value,
+    altitudeOffsetFt: -100,
     targetSpeedKt: 0,
   })
   showFeedback(`0 NM threshold · ${offsetSummary(0)}`)

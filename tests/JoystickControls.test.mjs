@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { applyJoystickChanges } from '../src/JoystickControls.ts'
 import { RemoteCallManager } from '../src/RemoteCallManager.ts'
+import { formatFlapPosition } from '../src/FlapPosition.ts'
 
 const fields = {
   throttle: 'engine_throttle_position',
@@ -152,4 +153,15 @@ test('a switch change mirrors one setter call per peer', () => {
     30,
   )
   assert.equal(messages[0][0].path.at(-1), 'set_parking_brake')
+})
+
+test('flap readout shows the measured position, not the selected detent', () => {
+  assert.equal(formatFlapPosition(0), '0.0°')
+  assert.equal(formatFlapPosition(10), '10.0°')
+  // In transit: one decimal reveals partial travel.
+  assert.equal(formatFlapPosition(13.36), '13.4°')
+  assert.equal(formatFlapPosition(9.99), '10.0°')
+  // Missing telemetry must not look like a real position.
+  assert.equal(formatFlapPosition(undefined), '—')
+  assert.equal(formatFlapPosition(Number.NaN), '—')
 })

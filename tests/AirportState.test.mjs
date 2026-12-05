@@ -97,13 +97,13 @@ const layout = (overrides = {}) => ({
 
 const simulation = (world, overrides = {}) => ({
   airport_visible: true,
-  airport_name: 'Heathrow',
-  airport_id: 'EGLL',
   world,
   ...overrides,
 })
 
-const world = (metadata, selected = null) => ({
+const world = (metadata, selected = null, id = 'EGLL', name = 'Heathrow') => ({
+  id,
+  airport_name: name,
   airportMetadata: () => metadata,
   selected_approach: selected,
 })
@@ -112,11 +112,11 @@ const world = (metadata, selected = null) => ({
 // each test from a clean cache.
 const noWorld = () => snapshotAirport(simulation(null))
 
-test('no loaded world still exposes the airport identity and visibility', () => {
+test('no loaded world reports no identity and keeps the visibility flag', () => {
   noWorld()
   const snapshot = snapshotAirport(simulation(null))
-  assert.equal(snapshot.airportId, 'EGLL')
-  assert.equal(snapshot.airportName, 'Heathrow')
+  assert.equal(snapshot.airportId, '')
+  assert.equal(snapshot.airportName, '')
   assert.equal(snapshot.airportVisible, true)
   assert.equal(snapshot.metadata, null)
 })
@@ -210,16 +210,18 @@ test('the layout is read once per airport, however often it is snapshotted', () 
 test('a different airport ident rebuilds the layout', () => {
   noWorld()
   let reads = 0
-  const countingWorld = {
+  const countingWorld = (id) => ({
+    id,
+    airport_name: 'Heathrow',
     airportMetadata: () => {
       reads += 1
       return layout()
     },
     selected_approach: null,
-  }
+  })
 
-  snapshotAirport(simulation(countingWorld, { airport_id: 'EGLL' }))
-  snapshotAirport(simulation(countingWorld, { airport_id: 'EHAM' }))
+  snapshotAirport(simulation(countingWorld('EGLL')))
+  snapshotAirport(simulation(countingWorld('EHAM')))
 
   assert.equal(reads, 2)
 })

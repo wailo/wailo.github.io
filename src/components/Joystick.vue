@@ -6,8 +6,17 @@
     <div
       class="flex shrink-0 flex-col gap-y-1 border-y border-panelBorder joystick-section px-2 py-1"
     >
-      <div class="flex min-w-0 items-center gap-1">
+      <div class="flex min-w-0 flex-wrap items-center gap-1">
         <span class="w-10 shrink-0 text-[8px] tracking-[0.15em] opacity-60">FLAPS</span>
+        <!-- The detents below are the command; this readout is the wing's
+             actual travel, which lags behind the selected detent. -->
+        <span
+          class="w-11 shrink-0 text-right text-[10px] tabular-nums text-simActiveButton"
+          :title="flapsReadoutTitle"
+          data-flaps-actual
+        >
+          {{ flapsReadout }}
+        </span>
         <button
           v-for="option in flapOptions"
           :key="`flap-${option.value}`"
@@ -19,7 +28,7 @@
             'control-moving': input.flaps === option.value && flapsMoving,
           }"
           :aria-pressed="input.flaps === option.value"
-          :aria-label="`Flaps ${option.label}${input.flaps === option.value && flapsMoving ? ', moving to selected position' : ''}`"
+          :aria-label="`Set flaps ${option.label} degrees${input.flaps === option.value && flapsMoving ? ', moving to selected position' : ''}`"
           :title="
             input.flaps === option.value && flapsMoving
               ? 'Flaps moving to selected position'
@@ -319,6 +328,7 @@
 import { ref, reactive, computed, onBeforeUnmount, watch, onMounted, type Ref } from 'vue'
 import { sliderFromThrottle, sliderFromReadback, throttleFromSlider } from '../ThrottleControl'
 import { describeB747Throttle, reverseIdleEntry, forwardIdleExit } from '../B747ThrottleDetents'
+import { formatFlapPosition } from '../FlapPosition'
 
 export interface JoystickInput {
   throttle: number
@@ -415,6 +425,15 @@ const flapsMoving = computed(
     props.actualFlaps !== undefined &&
     Number.isFinite(props.actualFlaps) &&
     Math.abs(props.actualFlaps - input.flaps) > 0.1,
+)
+
+// The selected detent is the command; the wing reaches it gradually. Show the
+// measured position so the pilot can see the travel instead of inferring it
+// from the blinking detent.
+const flapsReadout = computed(() => formatFlapPosition(props.actualFlaps))
+
+const flapsReadoutTitle = computed(() =>
+  flapsMoving.value ? 'Flaps moving — actual position' : 'Actual flaps position',
 )
 
 const gearMoving = computed(() => {

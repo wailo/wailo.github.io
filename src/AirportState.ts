@@ -332,8 +332,10 @@ export function airportStatus(view: AirportView | null): string {
  * selection is read every tick, which is free by comparison.
  */
 export function snapshotAirport(simulation: graphics): AirportView {
+  // Identity belongs to the loaded world; the simulation only carries the
+  // airport visibility and view flags.
   const world = simulation.world
-  const airportId = simulation.airport_id
+  const airportId = world?.id ?? ''
   let metadata: AirportMetadata | null = null
 
   if (world) {
@@ -349,7 +351,7 @@ export function snapshotAirport(simulation: graphics): AirportView {
 
   return {
     airportVisible: simulation.airport_visible,
-    airportName: simulation.airport_name,
+    airportName: world?.airport_name ?? '',
     airportId,
     metadata,
   }

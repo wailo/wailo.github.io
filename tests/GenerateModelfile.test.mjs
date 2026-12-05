@@ -43,10 +43,10 @@ test('generated API contract preserves TypeScript literals and promises', () => 
 })
 
 test('generated contract is limited to the flight-training simulator surface', () => {
-  assert.match(modelfile, /interface airport_world \{/)
+  assert.match(modelfile, /interface World \{/)
   assert.match(modelfile, /interface Approach \{/)
-  assert.match(modelfile, /readonly world: airport_world \| null/)
-  assert.match(modelfile, /world: airport_world \} & EmbindModule/)
+  assert.match(modelfile, /readonly world: World \| null/)
+  assert.match(modelfile, /world: World \} & EmbindModule/)
   assert.doesNotMatch(modelfile, /HEAP\d|RuntimeExports|WasmModule|GLFW|ClassHandle/)
 })
 

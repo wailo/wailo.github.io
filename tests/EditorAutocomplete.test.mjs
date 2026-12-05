@@ -166,7 +166,7 @@ test('simulation autocomplete stays on the flight-training surface', () => {
 
   for (const name of [
     'flight_model',
-    'airport_name',
+    'airport_view',
     'world',
     'set_simulation_pause',
     'set_flight_model_b747',
@@ -177,6 +177,15 @@ test('simulation autocomplete stays on the flight-training surface', () => {
 })
 
 test('airport world helpers are typed for runway training scenarios', () => {
+  const completions = completionsAt(`
+    async function lesson(context: ScriptContext) {
+      context.controls.world.__CURSOR__
+    }
+  `)
+
+  for (const name of ['airport_name', 'id', 'selected_approach', 'select_runway_end'])
+    assert.ok(completions.has(name), `missing ${name} from world autocomplete`)
+
   const diagnostics = lessonDiagnostics(`
     async function lesson(context: ScriptContext) {
       context.controls.world.select_runway_end_by_name('27L')

@@ -606,7 +606,8 @@ import {
   SimulationProperties,
   AutopilotProperties,
   getFlightModelParameters,
-  getSimulationControlsParameters,
+  get_Parameters_graphics,
+  get_Parameters_World,
   getAutopilotProperties,
   ExtendedMainModule,
   LayoutTypes,
@@ -1832,9 +1833,11 @@ const toggleAirportLayer = (layer: SimulationProperties) => {
 }
 
 const selectAirportApproach = (runwayIndex: number, endIndex: number) => {
-  const world = FlightSimModule?.simulation.world
-  if (!world) return
-  if (world.select_runway_end(runwayIndex, endIndex)) refreshAirportView()
+  if (!FlightSimModule) return
+  // The simulation-level call is the one this panel has always used; resample
+  // the world afterwards so the selection shows up on the same frame.
+  FlightSimModule.simulation.airport_select_runway_end(runwayIndex, endIndex)
+  refreshAirportView()
 }
 
 /**
@@ -2037,7 +2040,10 @@ onMounted(async () => {
       if (!licenceRequestAccepted) return
       void explainLicenceFailure()
     }, // Update licence state
-    syncFlightModel: () => fetchSimData(FlightSimModule, initFlightModelParams), // Sync flightmodel
+    // Sync flightmodel and airport world; the engine reports a reallocated world
+    // through `airport_world_id`, so the layer catalog is rebuilt on that signal.
+    syncFlightModel: () =>
+      fetchSimData(FlightSimModule, initFlightModelParams, rebuildSimulationProperties),
   })
     .then((modules) => {
       if (simDisposed) {
@@ -2235,7 +2241,7 @@ function mapAltitudeFt() {
 }
 
 async function updateSim() {
-  fetchSimData(FlightSimModule, initFlightModelParams)
+  fetchSimData(FlightSimModule, initFlightModelParams, rebuildSimulationProperties)
   renderSignal.value++
   // Let children receive a replacement aircraft catalog before sampling plots.
   await nextTick()
@@ -2249,6 +2255,23 @@ async function updateSim() {
     FlightSimModule.flightModel.bank,
     FlightSimModule.flightModel.yaw,
   )
+}
+
+// Airport layers (`pavements_visible`, `runways_visible`, ...) belong to the
+// world object, which the engine reallocates on a simulation reset while keeping
+// the same airport id. The generated `fetchSimData` watches
+// `simulation.airport_world_id` and calls back when that happens, so the catalog
+// is rebuilt then rather than checking the handle on every UI tick.
+function rebuildSimulationProperties() {
+  const module = FlightSimModule
+  if (!module) return
+  const world = module.simulation.world
+  simulationProperties.value = {
+    // `getSimulationControlsParameters` spreads the embind handle, which has no
+    // own properties, so bind the catalog to the simulation object itself.
+    ...trackSimulationValues(get_Parameters_graphics(module.simulation), renderSignal),
+    ...(world ? trackSimulationValues(get_Parameters_World(world), renderSignal) : {}),
+  }
 }
 
 function initFlightModelParams() {
@@ -2265,10 +2288,7 @@ function initFlightModelParams() {
     getFlightModelParameters(flightModel),
     renderSignal,
   ) as ActiveFlightModelSimProps
-  simulationProperties.value = trackSimulationValues(
-    getSimulationControlsParameters(FlightSimModule),
-    renderSignal,
-  )
+  rebuildSimulationProperties()
   metadataModel = flightModel
   metadataSimulation = simulation
   metadataModelId = modelId

@@ -3,30 +3,69 @@ import * as metadata from '../../src/wasm/generated/flightsimulator_exec_meta.ts
 import { trackSimulationValues } from '../../src/SimulationValues.ts'
 import { componentScript, declarations, evaluate } from './vue-script.mjs'
 
-export function model(name = 'b747') {
+export function model(name = 'b747', overrides = {}) {
+  const Model = name === 'c172' ? c172 : b747
+  return new Model(overrides)
+}
+
+// The generated catalog dispatches on `constructor.name`, matching the embind
+// classes, so fixtures must be real instances rather than object literals.
+class b747 {
+  constructor(overrides = {}) {
+    Object.assign(
+      this,
+      {
+        name: 'b747',
+        altitude_ft: 1000,
+        aoa_deg: 3,
+        pitch_deg: 5,
+        speed_indicated_knots: 100,
+        autopilot_altitude_hold: false,
+        autopilot_altitude_target: 2000,
+        engine_throttle_position: 0.5,
+        set_autopilot_altitude_hold(value) {
+          this.autopilot_altitude_hold = value
+        },
+        set_autopilot_altitude_target(value) {
+          this.autopilot_altitude_target = value
+        },
+        set_engine_throttle_position(value) {
+          this.engine_throttle_position = value
+        },
+      },
+      overrides,
+    )
+  }
+}
+
+class c172 extends b747 {
+  constructor(overrides = {}) {
+    super(overrides)
+    this.name = 'c172'
+  }
+}
+
+export function world(id = 'EGLL') {
   return {
-    name,
-    altitude_ft: 1000,
-    aoa_deg: 3,
-    pitch_deg: 5,
-    speed_indicated_knots: 100,
-    autopilot_altitude_hold: false,
-    autopilot_altitude_target: 2000,
-    engine_throttle_position: 0.5,
-    set_autopilot_altitude_hold(value) {
-      this.autopilot_altitude_hold = value
+    id,
+    airport_name: 'Heathrow',
+    pavements_visible: true,
+    runways_visible: true,
+    lights_visible: false,
+    set_pavements_visible(value) {
+      this.pavements_visible = value
     },
-    set_autopilot_altitude_target(value) {
-      this.autopilot_altitude_target = value
+    set_runways_visible(value) {
+      this.runways_visible = value
     },
-    set_engine_throttle_position(value) {
-      this.engine_throttle_position = value
+    set_lights_visible(value) {
+      this.lights_visible = value
     },
   }
 }
 
 export function simPropertiesFixture() {
-  const counts = { aircraft: 0, simulation: 0, autopilot: 0 }
+  const counts = { aircraft: 0, simulation: 0, autopilot: 0, world: 0 }
   const deps = {
     computed,
     ref,
@@ -37,9 +76,13 @@ export function simPropertiesFixture() {
       counts.aircraft++
       return metadata.getFlightModelParameters(...args)
     },
-    getSimulationControlsParameters: (...args) => {
+    get_Parameters_graphics: (...args) => {
       counts.simulation++
-      return metadata.getSimulationControlsParameters(...args)
+      return metadata.get_Parameters_graphics(...args)
+    },
+    get_Parameters_World: (...args) => {
+      counts.world++
+      return metadata.get_Parameters_World(...args)
     },
     getAutopilotProperties: (...args) => {
       counts.autopilot++
@@ -47,7 +90,13 @@ export function simPropertiesFixture() {
     },
     FlightSimModule: {
       flightModel: model(),
-      simulation: { simulation_pause: false, flight_model_id: 1, flight_model: 1 },
+      simulation: {
+        simulation_pause: false,
+        flight_model_id: 1,
+        flight_model: 1,
+        airport_world_id: 1,
+        world: world(),
+      },
       GRAPHICSEFlightModel: { B747: 1, C172: 0 },
     },
     LayoutTypes: { INSTRUCTOR: 'instructor', PILOT: 'pilot' },
@@ -68,8 +117,14 @@ export function simPropertiesFixture() {
     toggleTheme() {
       deps.isDarkMode.value = !deps.isDarkMode.value
     },
-    fetchSimData(_module, onChange) {
-      onChange()
+    lastAirportWorldId: 1,
+    // Mirrors the generated fetchSimData: the engine reports a reallocated
+    // airport world through `airport_world_id`, not through the handle identity.
+    fetchSimData(module, onFlightModelChange, onAirportWorldChange) {
+      onFlightModelChange()
+      if (module.simulation.airport_world_id === deps.lastAirportWorldId) return
+      deps.lastAirportWorldId = module.simulation.airport_world_id
+      onAirportWorldChange?.()
     },
   }
   const source = componentScript('Sim')
@@ -90,6 +145,7 @@ export function simPropertiesFixture() {
     'metadataModel',
     'metadataSimulation',
     'metadataModelId',
+    'rebuildSimulationProperties',
     'initFlightModelParams',
     'simDisposed',
     'updateSim',
