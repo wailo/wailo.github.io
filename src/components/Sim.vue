@@ -74,7 +74,7 @@
                 ref="openLayersMapRef"
                 :lat="FlightSimModule.flightModel.latitude"
                 :lon="FlightSimModule.flightModel.longitude"
-                :alt-ft="FlightSimModule.flightModel.altitude_ft"
+                :alt-ft="mapAltitudeFt()"
                 :heading-deg="FlightSimModule.flightModel.yaw_deg"
                 :pitch-deg="FlightSimModule.flightModel.pitch_deg"
                 :bank-deg="FlightSimModule.flightModel.bank_deg"
@@ -2225,6 +2225,15 @@ onUnmounted(() => {
   window.removeEventListener('sim:request-panel-tab', handlePanelTabRequest)
 })
 
+// The 3D map renders on a sea-level ellipsoid, so its camera needs height above
+// the ground rather than the aircraft's MSL altitude.
+function mapAltitudeFt() {
+  return Math.max(
+    0,
+    FlightSimModule.flightModel.altitude_ft - FlightSimModule.flightModel.ground_elevation_ft,
+  )
+}
+
 async function updateSim() {
   fetchSimData(FlightSimModule, initFlightModelParams)
   renderSignal.value++
@@ -2235,7 +2244,7 @@ async function updateSim() {
   openLayersMapRef.value?.updateMap(
     FlightSimModule.flightModel.latitude,
     FlightSimModule.flightModel.longitude,
-    FlightSimModule.flightModel.altitude_ft,
+    mapAltitudeFt(),
     FlightSimModule.flightModel.pitch,
     FlightSimModule.flightModel.bank,
     FlightSimModule.flightModel.yaw,
