@@ -118,18 +118,7 @@
                 @click.stop
                 @keydown.esc="controlsDrawerOpen = false"
               >
-                <FlightModelSurface
-                  variant="drawer"
-                  translucent
-                  :status="activeAircraftType"
-                  :groups="groupedSimProps"
-                  :joystick-props="joystickProps"
-                  :hidden-tabs="['Airport']"
-                  :initial-tab="controlsDrawerTab"
-                  @joystick-input="handleJoystickInput"
-                  @tab-change="handleControlsTabChange"
-                  @close="controlsDrawerOpen = false"
-                />
+                <SurfaceHost surface="flightmodel" />
               </aside>
 
               <!-- Airport floats in pilot view. It is a primary overlay peer to
@@ -141,15 +130,7 @@
                 @click.stop
                 @keydown.esc="airportDrawerOpen = false"
               >
-                <AirportSurface
-                  :airport="airportView"
-                  :layers="airportLayers"
-                  @select-approach="selectAirportApproach"
-                  @reposition-approach="repositionApproach"
-                  @toggle-layer="toggleAirportLayer"
-                  @set-airport-visible="setAirportWorldVisible"
-                  @close="airportDrawerOpen = false"
-                />
+                <SurfaceHost surface="airport" />
               </aside>
 
               <aside
@@ -159,65 +140,20 @@
                 @click.stop
                 @keydown.esc="classroomDrawerOpen = false"
               >
-                <ClassroomSurface
-                  ref="classroomComponentRef"
-                  variant="drawer"
-                  :sim-module-loaded="sim_module_loaded"
-                  :account-authenticated="isAccountAuthenticated"
-                  :account-name="accountName"
-                  :licence-state="licenceState"
-                  :licence-detail="licenceDetail"
-                  :online="classRoomComponentState"
-                  :room-id="classRoomId"
-                  :hand-attention="classroomHandAttention"
-                  :data-display-ready="Boolean(dataDisplayRef)"
-                  @login="handleClassroomLogin"
-                  @logout="handleClassroomLogout"
-                  @maximize="togglePanelMaximize('classroom')"
-                  @close="classroomDrawerOpen = false"
-                  @api-data="handleClassroomApiData"
-                  @api-script="handleClassroomApiScript"
-                  @whiteboard="handleClassroomWhiteboard"
-                  @instructor-command="handleInstructorCommand"
-                  @announcement="handleClassroomAnnouncement"
-                  @exercise-start="handleClassroomExerciseStart"
-                  @exercise-stop="editorComponentRef?.reset()"
-                  @connection="(online: boolean) => (classRoomComponentState = online)"
-                  @room="(roomId: string) => (classRoomId = roomId)"
-                  @hand-attention="(pending: boolean) => (classroomHandAttention = pending)"
-                />
+                <SurfaceHost surface="classroom" />
               </aside>
 
               <aside
-                v-if="sim_module_loaded"
-                v-show="lessonsOpen && isPilotMode"
+                v-if="sim_module_loaded && isPilotMode"
+                v-show="lessonsOpen"
                 class="absolute inset-x-2 top-2 bottom-2 z-20 flex min-h-0 flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
                 aria-label="Lessons"
                 @click.stop
                 @keydown.esc="lessonsOpen = false"
               >
-                <!-- One lesson surface for both layouts. It stays mounted while the
-                     layout changes, so a running lesson is not cancelled. -->
-                <Teleport :to="lessonHost" :disabled="!lessonHost">
-                  <LearningModulesSurface
-                    ref="editorComponentRef"
-                    :variant="isPilotMode ? 'drawer' : 'panel'"
-                    panel-id="learning-modules"
-                    :context-object="FlightSimModule"
-                    :sim-props="flightModelProps"
-                    :is-dark-mode="isDarkMode"
-                    :aircraft-type="activeAircraftType"
-                    :utility-funcs="lessonUtilityFuncs"
-                    :status="scriptComponentStatus"
-                    :active="scriptComponentStatus != 'IDLE'"
-                    @maximize="togglePanelMaximize"
-                    @start="handleLessonStart"
-                    @reset="handleLessonReset"
-                    @completed="handleLessonCompleted"
-                    @error="handleLessonError"
-                    @close="lessonsOpen = false"
-                  />
-                </Teleport>
+                <!-- The lesson surface is mounted once at the root, so a running
+                     lesson survives layout changes and a closed drawer. -->
+                <SurfaceHost surface="learningmodules" />
               </aside>
 
               <div
@@ -285,241 +221,305 @@
       </template>
       <template #realtime>
         <!-- Panel 2 -->
-        <Panel
-          panel-id="realtime"
-          @header-dblclick="togglePanelMaximize"
-          :status="`${1000 / update_interval_ms} HZ`"
-          :active="pilotAttention === 'plots'"
-          :flash="pilotAttentionPulse && pilotAttention === 'plots'"
-          :hidden-tabs="isPilotMode ? ['Airflow'] : []"
-          class="gap-1"
-        >
-          <template #Flight-Data>
-            <SimDataDisplay
-              ref="dataDisplayRef"
-              :simProps="allSimProps"
-              :plotPause="FlightSimModule.simulation.simulation_pause"
-              :plotUpdateIntervals="update_interval_ms"
-              v-if="sim_module_loaded"
-              @set-data-view="simFunctions.setDataView"
-              @set-plot-view="simFunctions.setPlotView"
-              @replace-plot="simFunctions.replacePlot"
-              @remove-plot="simFunctions.removePlot"
-            />
-          </template>
-          <template #Airflow="{ active }">
-            <Airflow
-              v-if="sim_module_loaded && active"
-              class="h-full w-full"
-              :sim-props="allSimProps"
-              :lift-coefficient="airflowState.liftCoefficient"
-              :max-angle-of-attack="airflowState.maxAngleOfAttack"
-              :stalling="airflowState.stalling"
-            />
-          </template>
-        </Panel>
+        <SurfaceHost surface="realtime" />
       </template>
       <template #simulation>
         <!-- Panel 3 -->
-        <Panel
-          panel-id="simulation"
-          @header-dblclick="togglePanelMaximize"
-          v-if="sim_module_loaded"
-          :status="
-            FlightSimModule.simulation.simulation_pause
-              ? `PAUSED`
-              : FlightSimModule.simulation.simulation_speed == 1
-                ? `RUNNING`
-                : `${FlightSimModule.simulation.simulation_speed}x`
-          "
-          :active="
-            FlightSimModule.simulation.simulation_pause ||
-            FlightSimModule.simulation.simulation_speed != 1
-          "
-          :flash="FlightSimModule.simulation.simulation_pause"
-        >
-          <template #Simulation>
-            <div v-if="sim_module_loaded" class="w-full h-full grid grid-cols-3 gap-1">
-              <template v-for="input in simulationPanelControls" :key="input.id">
-                <!-- Boolean & Void -->
-                <wButton
-                  v-if="['boolean', 'void'].includes(input.type)"
-                  :buttonLabel="input.label"
-                  :buttonClick="() => input.setterFunc?.()"
-                  :button-state="input?.inputValue as boolean"
-                  :momentary="input.type === 'void'"
-                  class="border border-simElementBorder"
-                />
-
-                <!-- Everything else -->
-                <ButtonSwitch
-                  v-if="['string', 'number'].includes(input.type)"
-                  :buttonLabel="input.label"
-                  :buttonClick="() => input.setterFunc?.()"
-                  :textInput="input?.inputValue"
-                  :inputChange="input.setterFunc"
-                  :button-state="input.type === 'boolean' && input?.inputValue == 1"
-                  :inputMin="input.min"
-                  :inputMax="input.max"
-                  :inputStep="input.step"
-                  class="border border-simElementBorder"
-                />
-                <label
-                  v-else-if="input.type === 'enum' && input.enumValues"
-                  class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder bg-simInputBackground text-secondary"
-                  @click="openEnumPicker"
-                >
-                  <select
-                    class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
-                    :value="input.inputValue"
-                    @change="
-                      (e) => {
-                        const value = (e.target as HTMLSelectElement).value
-                        const selected = input.enumValues?.find(
-                          (v) => String(v.enumValue) === value,
-                        )
-                        input.setterFunc?.(selected?.enumValue)
-                      }
-                    "
-                  >
-                    <option
-                      v-for="value in input.enumValues"
-                      :key="value.enumName"
-                      :value="String(value.enumValue)"
-                    >
-                      {{ value.enumName }}
-                    </option>
-                  </select>
-                  <span class="enum-chevron" aria-hidden="true">⌄</span>
-                </label>
-              </template>
-            </div>
-          </template>
-        </Panel>
+        <SurfaceHost surface="simulation" />
       </template>
       <template #learningmodules>
-        <!-- Panel 2 · host for the single lesson surface, which is teleported here
-             in the instructor layout so a running lesson survives layout changes. -->
-        <div ref="instructorLessonHost" class="h-full w-full"></div>
+        <!-- Host for the single lesson surface, mounted once at the root. -->
+        <SurfaceHost surface="learningmodules" />
       </template>
       <template #autopilot>
         <!-- Panel 5 -->
-        <Panel
-          panel-id="autopilot"
-          @header-dblclick="togglePanelMaximize"
-          v-if="sim_module_loaded"
-          :status="FlightSimModule.flightModel.autopilot_master_switch ? 'Engaged' : 'Disengaged'"
-          :active="FlightSimModule.flightModel.autopilot_master_switch"
-        >
-          <template #Autopilot>
-            <div class="w-full h-full">
-              <div class="col-span-1 grid grid-cols-4 gap-1">
-                <button-switch
-                  v-if="sim_module_loaded"
-                  v-for="(input, i) in autopilotControls"
-                  :key="i"
-                  class="w-full"
-                  :buttonClick="(_e: MouseEvent) => input.stateCommand.setterFunc?.()"
-                  :buttonState="input.stateCommand?.inputValue as boolean"
-                  :buttonLabel="input.label.replace('Hold', '').replace('Angle', '').trim()"
-                  :textInput="input.targetCommand?.inputValue"
-                  :inputChange="input.targetCommand?.setterFunc"
-                  :inputMin="input.targetCommand?.min"
-                  :inputMax="input.targetCommand?.max"
-                  :inputStep="input.targetCommand?.step"
-                ></button-switch>
-              </div>
-            </div>
-          </template>
-        </Panel>
+        <SurfaceHost surface="autopilot" />
       </template>
       <template #flightmodel>
         <!-- Panel 6 -->
-        <FlightModelSurface
-          v-if="sim_module_loaded && !isPilotMode"
-          variant="panel"
-          panel-id="flight-model"
-          :status="activeAircraftType"
-          :airport-status="airportStatus(airportView)"
-          :groups="groupedSimProps"
-          :joystick-props="joystickProps"
-          @maximize="togglePanelMaximize"
-          @joystick-input="handleJoystickInput"
-        >
-          <template #airport>
-            <AirportBody
-              :airport="airportView"
-              :layers="airportLayers"
-              @select-approach="selectAirportApproach"
-              @reposition-approach="repositionApproach"
-              @toggle-layer="toggleAirportLayer"
-              @set-airport-visible="setAirportWorldVisible"
-            />
-          </template>
-        </FlightModelSurface>
+        <SurfaceHost surface="flightmodel" />
       </template>
       <template #classroom>
         <!-- Panel 7 -->
-        <ClassroomSurface
-          ref="classroomComponentRef"
-          variant="panel"
-          :sim-module-loaded="sim_module_loaded"
-          :account-authenticated="isAccountAuthenticated"
-          :account-name="accountName"
-          :licence-state="licenceState"
-          :licence-detail="licenceDetail"
-          :online="classRoomComponentState"
-          :room-id="classRoomId"
-          :hand-attention="classroomHandAttention"
-          :data-display-ready="Boolean(dataDisplayRef)"
-          @login="handleClassroomLogin"
-          @logout="handleClassroomLogout"
-          @maximize="togglePanelMaximize('classroom')"
-          @api-data="handleClassroomApiData"
-          @api-script="handleClassroomApiScript"
-          @whiteboard="handleClassroomWhiteboard"
-          @instructor-command="handleInstructorCommand"
-          @announcement="handleClassroomAnnouncement"
-          @exercise-start="handleClassroomExerciseStart"
-          @exercise-stop="editorComponentRef?.reset()"
-          @connection="(online: boolean) => (classRoomComponentState = online)"
-          @room="(roomId: string) => (classRoomId = roomId)"
-          @hand-attention="(pending: boolean) => (classroomHandAttention = pending)"
-        />
+        <SurfaceHost surface="classroom" />
       </template>
       <template #prompt>
         <!-- Panel 8 -->
-        <Panel
-          panel-id="prompt"
-          @header-dblclick="togglePanelMaximize"
-          :status="userActionPending ? 'ACTION' : 'READY'"
-          :active="userActionPending || pilotAttention === 'console'"
-          :flash="
-            userActionPending ||
-            promptAttention ||
-            (pilotAttentionPulse && pilotAttention === 'console')
-          "
-          :hidden-tabs="isPilotMode ? ['whiteboard'] : []"
-        >
-          <template #Console>
-            <MarkDown
-              ref="markdownRef"
-              class="w-full h-full"
-              @action-pending="userActionPending = $event"
-              @latest="handleLatestPrompt"
-            />
-          </template>
-          <template #whiteboard>
-            <Whiteboard
-              ref="whiteBoardComponentRef"
-              v-if="sim_module_loaded"
-              class="w-full h-full"
-              @history-updated="handleWhiteboardHistory"
-            />
-          </template>
-        </Panel>
+        <SurfaceHost surface="prompt" />
       </template>
     </ResizableSimLayout>
+
+    <!-- Panel surfaces are mounted once here and teleported into the active
+         layout host. A layout change moves the same instance instead of
+         destroying its state. -->
+    <SurfacePortal surface="realtime">
+      <Panel
+        panel-id="realtime"
+        @header-dblclick="togglePanelMaximize"
+        :status="`${1000 / update_interval_ms} HZ`"
+        :active="pilotAttention === 'plots'"
+        :flash="pilotAttentionPulse && pilotAttention === 'plots'"
+        :hidden-tabs="isPilotMode ? ['Airflow'] : []"
+        class="gap-1"
+      >
+        <template #Flight-Data>
+          <SimDataDisplay
+            ref="dataDisplayRef"
+            :simProps="allSimProps"
+            :plotPause="FlightSimModule.simulation.simulation_pause"
+            :plotUpdateIntervals="update_interval_ms"
+            v-if="sim_module_loaded"
+            @set-data-view="simFunctions.setDataView"
+            @set-plot-view="simFunctions.setPlotView"
+            @replace-plot="simFunctions.replacePlot"
+            @remove-plot="simFunctions.removePlot"
+          />
+        </template>
+        <template #Airflow="{ active }">
+          <Airflow
+            v-if="sim_module_loaded && active"
+            class="h-full w-full"
+            :sim-props="allSimProps"
+            :lift-coefficient="airflowState.liftCoefficient"
+            :max-angle-of-attack="airflowState.maxAngleOfAttack"
+            :stalling="airflowState.stalling"
+          />
+        </template>
+      </Panel>
+    </SurfacePortal>
+
+    <SurfacePortal surface="simulation">
+      <Panel
+        panel-id="simulation"
+        @header-dblclick="togglePanelMaximize"
+        v-if="sim_module_loaded"
+        :status="
+          FlightSimModule.simulation.simulation_pause
+            ? `PAUSED`
+            : FlightSimModule.simulation.simulation_speed == 1
+              ? `RUNNING`
+              : `${FlightSimModule.simulation.simulation_speed}x`
+        "
+        :active="
+          FlightSimModule.simulation.simulation_pause ||
+          FlightSimModule.simulation.simulation_speed != 1
+        "
+        :flash="FlightSimModule.simulation.simulation_pause"
+      >
+        <template #Simulation>
+          <div v-if="sim_module_loaded" class="w-full h-full grid grid-cols-3 gap-1">
+            <template v-for="input in simulationPanelControls" :key="input.id">
+              <!-- Boolean & Void -->
+              <wButton
+                v-if="['boolean', 'void'].includes(input.type)"
+                :buttonLabel="input.label"
+                :buttonClick="() => input.setterFunc?.()"
+                :button-state="input?.inputValue as boolean"
+                :momentary="input.type === 'void'"
+                class="border border-simElementBorder"
+              />
+
+              <!-- Everything else -->
+              <ButtonSwitch
+                v-if="['string', 'number'].includes(input.type)"
+                :buttonLabel="input.label"
+                :buttonClick="() => input.setterFunc?.()"
+                :textInput="input?.inputValue"
+                :inputChange="input.setterFunc"
+                :button-state="input.type === 'boolean' && input?.inputValue == 1"
+                :inputMin="input.min"
+                :inputMax="input.max"
+                :inputStep="input.step"
+                class="border border-simElementBorder"
+              />
+              <label
+                v-else-if="input.type === 'enum' && input.enumValues"
+                class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder bg-simInputBackground text-secondary"
+                @click="openEnumPicker"
+              >
+                <select
+                  class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
+                  :value="input.inputValue"
+                  @change="
+                    (e) => {
+                      const value = (e.target as HTMLSelectElement).value
+                      const selected = input.enumValues?.find((v) => String(v.enumValue) === value)
+                      input.setterFunc?.(selected?.enumValue)
+                    }
+                  "
+                >
+                  <option
+                    v-for="value in input.enumValues"
+                    :key="value.enumName"
+                    :value="String(value.enumValue)"
+                  >
+                    {{ value.enumName }}
+                  </option>
+                </select>
+                <span class="enum-chevron" aria-hidden="true">⌄</span>
+              </label>
+            </template>
+          </div>
+        </template>
+      </Panel>
+    </SurfacePortal>
+
+    <SurfacePortal surface="autopilot">
+      <Panel
+        panel-id="autopilot"
+        @header-dblclick="togglePanelMaximize"
+        v-if="sim_module_loaded"
+        :status="FlightSimModule.flightModel.autopilot_master_switch ? 'Engaged' : 'Disengaged'"
+        :active="FlightSimModule.flightModel.autopilot_master_switch"
+      >
+        <template #Autopilot>
+          <div class="w-full h-full">
+            <div class="col-span-1 grid grid-cols-4 gap-1">
+              <button-switch
+                v-if="sim_module_loaded"
+                v-for="(input, i) in autopilotControls"
+                :key="i"
+                class="w-full"
+                :buttonClick="(_e: MouseEvent) => input.stateCommand.setterFunc?.()"
+                :buttonState="input.stateCommand?.inputValue as boolean"
+                :buttonLabel="input.label.replace('Hold', '').replace('Angle', '').trim()"
+                :textInput="input.targetCommand?.inputValue"
+                :inputChange="input.targetCommand?.setterFunc"
+                :inputMin="input.targetCommand?.min"
+                :inputMax="input.targetCommand?.max"
+                :inputStep="input.targetCommand?.step"
+              ></button-switch>
+            </div>
+          </div>
+        </template>
+      </Panel>
+    </SurfacePortal>
+
+    <SurfacePortal surface="airport">
+      <AirportSurface
+        v-if="isPilotMode && sim_module_loaded"
+        :airport="airportView"
+        :layers="airportLayers"
+        @select-approach="selectAirportApproach"
+        @reposition-approach="repositionApproach"
+        @toggle-layer="toggleAirportLayer"
+        @set-airport-visible="setAirportWorldVisible"
+        @close="airportDrawerOpen = false"
+      />
+    </SurfacePortal>
+
+    <SurfacePortal surface="flightmodel">
+      <FlightModelSurface
+        v-if="sim_module_loaded"
+        :variant="isPilotMode ? 'drawer' : 'panel'"
+        :translucent="isPilotMode"
+        panel-id="flight-model"
+        :status="activeAircraftType"
+        :airport-status="airportStatus(airportView)"
+        :groups="groupedSimProps"
+        :joystick-props="joystickProps"
+        :hidden-tabs="isPilotMode ? ['Airport'] : []"
+        :initial-tab="isPilotMode ? controlsDrawerTab : ''"
+        @maximize="togglePanelMaximize"
+        @close="controlsDrawerOpen = false"
+        @joystick-input="handleJoystickInput"
+        @tab-change="handleControlsTabChange"
+      >
+        <template #airport>
+          <AirportBody
+            :airport="airportView"
+            :layers="airportLayers"
+            @select-approach="selectAirportApproach"
+            @reposition-approach="repositionApproach"
+            @toggle-layer="toggleAirportLayer"
+            @set-airport-visible="setAirportWorldVisible"
+          />
+        </template>
+      </FlightModelSurface>
+    </SurfacePortal>
+
+    <SurfacePortal surface="classroom">
+      <ClassroomSurface
+        ref="classroomComponentRef"
+        :variant="isPilotMode ? 'drawer' : 'panel'"
+        :sim-module-loaded="sim_module_loaded"
+        :account-authenticated="isAccountAuthenticated"
+        :account-name="accountName"
+        :licence-state="licenceState"
+        :licence-detail="licenceDetail"
+        :online="classRoomComponentState"
+        :room-id="classRoomId"
+        :hand-attention="classroomHandAttention"
+        :data-display-ready="Boolean(dataDisplayRef)"
+        @login="handleClassroomLogin"
+        @logout="handleClassroomLogout"
+        @maximize="togglePanelMaximize('classroom')"
+        @close="classroomDrawerOpen = false"
+        @api-data="handleClassroomApiData"
+        @api-script="handleClassroomApiScript"
+        @whiteboard="handleClassroomWhiteboard"
+        @instructor-command="handleInstructorCommand"
+        @announcement="handleClassroomAnnouncement"
+        @exercise-start="handleClassroomExerciseStart"
+        @exercise-stop="editorComponentRef?.reset()"
+        @connection="(online: boolean) => (classRoomComponentState = online)"
+        @room="(roomId: string) => (classRoomId = roomId)"
+        @hand-attention="(pending: boolean) => (classroomHandAttention = pending)"
+      />
+    </SurfacePortal>
+
+    <SurfacePortal surface="learningmodules">
+      <LearningModulesSurface
+        v-if="sim_module_loaded"
+        ref="editorComponentRef"
+        :variant="isPilotMode ? 'drawer' : 'panel'"
+        panel-id="learning-modules"
+        :context-object="FlightSimModule"
+        :sim-props="flightModelProps"
+        :is-dark-mode="isDarkMode"
+        :aircraft-type="activeAircraftType"
+        :utility-funcs="lessonUtilityFuncs"
+        :status="scriptComponentStatus"
+        :active="scriptComponentStatus != 'IDLE'"
+        @maximize="togglePanelMaximize"
+        @start="handleLessonStart"
+        @reset="handleLessonReset"
+        @error="handleLessonError"
+        @close="lessonsOpen = false"
+      />
+    </SurfacePortal>
+
+    <SurfacePortal surface="prompt">
+      <Panel
+        panel-id="prompt"
+        @header-dblclick="togglePanelMaximize"
+        :status="userActionPending ? 'ACTION' : 'READY'"
+        :active="userActionPending || pilotAttention === 'console'"
+        :flash="
+          userActionPending ||
+          promptAttention ||
+          (pilotAttentionPulse && pilotAttention === 'console')
+        "
+        :hidden-tabs="isPilotMode ? ['whiteboard'] : []"
+      >
+        <template #Console>
+          <MarkDown
+            ref="markdownRef"
+            class="w-full h-full"
+            @action-pending="userActionPending = $event"
+            @latest="handleLatestPrompt"
+          />
+        </template>
+        <template #whiteboard>
+          <Whiteboard
+            ref="whiteBoardComponentRef"
+            v-if="sim_module_loaded"
+            class="w-full h-full"
+            @history-updated="handleWhiteboardHistory"
+          />
+        </template>
+      </Panel>
+    </SurfacePortal>
 
     <MissionHUD
       v-if="sim_module_loaded && isPilotMode"
@@ -582,6 +582,8 @@ import FlightModelSurface from './FlightModelSurface.vue'
 import LearningModulesSurface from './LearningModulesSurface.vue'
 import SimDataDisplay from './DataDisplay.vue'
 import MarkDown from './MarkDown.vue'
+import SurfaceHost from './SurfaceHost.vue'
+import SurfacePortal from './SurfacePortal.vue'
 import MissionHUD from './MissionHUD.vue'
 import AirportBody from './AirportBody.vue'
 import AirportSurface from './AirportSurface.vue'
@@ -1516,20 +1518,6 @@ const requestLessonAI = (
   classroomComponentRef.value?.requestLessonAI(request, runId, signal) ??
   Promise.resolve({ status: 'unavailable', reason: 'Classroom unavailable.' })
 const editorComponentRef = ref<InstanceType<typeof LearningModulesSurface> | null>(null)
-// The lesson surface must outlive layout changes: switching layout used to destroy
-// the editor, and its unmount cancelled the running lesson. It is mounted once in the
-// cockpit drawer and teleported into the instructor panel when that layout is active.
-const instructorLessonHost = ref<HTMLElement | null>(null)
-const lessonHost = ref<HTMLElement | null>(null)
-watch(
-  [isPilotMode, instructorLessonHost],
-  async () => {
-    // Wait for the active layout to render its host before re-targeting.
-    await nextTick()
-    lessonHost.value = isPilotMode.value ? null : instructorLessonHost.value
-  },
-  { immediate: true, flush: 'post' },
-)
 const dataDisplayRef = ref<InstanceType<typeof SimDataDisplay> | null>(null) // Use the SimDataDisplay component type
 const markdownRef = ref<InstanceType<typeof MarkDown> | null>(null) // Use the MarkDown component type
 const userActionPending = ref(false)

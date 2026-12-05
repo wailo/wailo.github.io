@@ -229,3 +229,29 @@ Opacity applies to surface backgrounds only. Text and interactive controls do no
 | Airflow and Whiteboard both true            | Open both tool overlays                                                             |
 | Primary and tool both true                  | Primary wins; tools are closed                                                      |
 | `attention`                                 | Direct the pilot's attention without changing the overlay rules                     |
+
+## 8. Surface lifetime
+
+A layout is a view of the workspace, not an owner of its panels. Switching between Pilot and Instructor, closing a drawer, or toggling a docked panel must move a surface, never recreate it.
+
+```mermaid
+flowchart LR
+  Root["Application root<br/>one instance per surface"] --> Portal["SurfacePortal"]
+  Portal -->|"host registered"| Host["SurfaceHost<br/>active layout or drawer"]
+  Portal -->|"no host"| Hidden["Hidden fallback<br/>display: none"]
+
+  classDef root fill:#0d1116,stroke:#65e07b,color:#d7dde3;
+  classDef host fill:#0d1116,stroke:#5d8cff,color:#d7dde3;
+  classDef hidden fill:#0d1116,stroke:#8b96a3,color:#d7dde3;
+  class Root root;
+  class Host host;
+  class Hidden hidden;
+```
+
+1. Each stateful surface (Flight Data, Simulation, Autopilot, Flight Model, Classroom, Lessons, Prompt) is declared once in `Sim.vue`, inside its `SurfacePortal`. The Pilot Airport drawer follows the same rule; it is the same surface in the Pilot layout, while Instructor shows the Airport tab inside Flight Model. The cockpit stays inside the layout because it occupies the same pane in every layout and owns the rendering canvas.
+2. `SurfacePortal` teleports that single instance into the `SurfaceHost` registered for the active layout or drawer. Vue moves the DOM; the component instance and its state stay alive.
+3. When the active layout has no host for a surface (for example, the Pilot layout omits Flight Model and Classroom while their drawers are closed), the surface stays mounted in a hidden fallback. Reopening the host re-attaches the same instance.
+4. A hidden surface keeps its state and buffers, but suspends rendering: `display: none` removes it from layout and paint, and time plots skip buffer copies and `uPlot.setData` while the host is disconnected, zero-sized, or the page is hidden. Samples continue to accumulate so the plots are current when shown again.
+5. Domain work that must not stop does not depend on hosting. A running lesson and the classroom connection stay live while their surfaces are hidden or moved, including across a layout switch.
+6. Panel chrome belongs to the surface, not the slot: a panel tab selection, filter, scroll position, collapsed section and maximized state survive a layout change.
+7. A `SurfaceHost` must render exactly one host element per surface per layout. When several hosts exist for different layouts, the registry keeps the most recently mounted one and a stale unmount cannot clear it.
