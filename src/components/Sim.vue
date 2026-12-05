@@ -523,8 +523,6 @@
 
     <MissionHUD
       v-if="sim_module_loaded && isPilotMode"
-      :phase="lessonPhase"
-      :title="missionTitle || 'Free flight'"
       :message-title="latestPrompt.title"
       :message-text="latestPrompt.text"
       :pending="userActionPending"
@@ -1060,9 +1058,6 @@ const simFunctions = {
       clearTimeout(promptAttentionTimer)
       promptAttentionTimer = null
     }
-    lessonPhase.value = 'brief'
-    missionTitle.value = ''
-    lessonJustCompleted = false
     resizableLayoutRef.value?.reset(layout.value)
     window.dispatchEvent(new Event('sim:reset-panel-tabs'))
   },
@@ -1266,8 +1261,6 @@ const initialLayout = Object.values(LayoutTypes).includes(savedLayout as LayoutT
 const layout = ref<LayoutTypes>(initialLayout)
 const isPilotMode = computed(() => layout.value !== LayoutTypes.INSTRUCTOR)
 const maximizedPanelId = ref<string | null>(null)
-const lessonPhase = ref<'brief' | 'fly' | 'debrief'>('brief')
-const missionTitle = ref('')
 const controlsDrawerOpen = ref(false)
 // The Controls drawer hosts several destinations. Remember the last tab so the
 // drawer and the HUD buttons agree on where the user is.
@@ -1287,7 +1280,6 @@ let pilotAttentionTimer: number | null = null
 const latestPrompt = ref<{ title: string; text: string }>({ title: '', text: '' })
 const promptAttention = ref(false)
 let promptAttentionTimer: number | null = null
-let lessonJustCompleted = false
 
 const handleLatestPrompt = (prompt: { title: string; text: string }) => {
   latestPrompt.value = prompt
@@ -1544,10 +1536,7 @@ const lessonUtilityFuncs = computed(() => ({
   resetPanels: simFunctions.resetPanels,
 }))
 
-const handleLessonStart = (_code: string, title: string) => {
-  missionTitle.value = title
-  lessonPhase.value = 'fly'
-  lessonJustCompleted = false
+const handleLessonStart = () => {
   scriptComponentStatus.value = 'IN-PROGRESS'
   if (isPilotMode.value) {
     lessonsOpen.value = false
@@ -1559,23 +1548,11 @@ const handleLessonStart = (_code: string, title: string) => {
 
 const handleLessonReset = () => {
   scriptComponentStatus.value = 'IDLE'
-  if (!lessonJustCompleted) {
-    lessonPhase.value = 'brief'
-    missionTitle.value = ''
-  }
-  lessonJustCompleted = false
-}
-
-const handleLessonCompleted = (title: string) => {
-  missionTitle.value = title
-  lessonPhase.value = 'debrief'
-  lessonJustCompleted = true
 }
 
 const handleLessonError = (error: any) => {
   simFunctions.notifyUser('Editor Error', error, 5000)
   scriptComponentStatus.value = 'ERROR'
-  lessonPhase.value = 'brief'
 }
 
 const cockpitPfdGroup = computed(() => {

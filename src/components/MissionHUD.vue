@@ -1,13 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-type Phase = 'brief' | 'fly' | 'debrief'
 type Attention = 'console' | 'plots' | 'instruments' | null
 
 const props = withDefaults(
   defineProps<{
-    phase?: Phase
-    title?: string
     messageTitle?: string
     messageText?: string
     pending?: boolean
@@ -25,8 +22,6 @@ const props = withDefaults(
     attention?: Attention
   }>(),
   {
-    phase: 'brief',
-    title: 'Free flight',
     messageTitle: '',
     messageText: '',
     pending: false,
@@ -106,12 +101,6 @@ watch(
   { flush: 'post' },
 )
 
-const phaseLabel: Record<Phase, string> = {
-  brief: 'BRIEF',
-  fly: 'FLY',
-  debrief: 'DEBRIEF',
-}
-
 const attentionLabel: Record<Exclude<Attention, null>, string> = {
   console: 'CONSOLE',
   plots: 'PLOTS',
@@ -122,15 +111,9 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 <template>
   <div
     class="mission-hud"
-    :data-phase="phase"
     :data-pending="pending ? 'true' : 'false'"
     :data-attention="attention ?? 'none'"
   >
-    <div class="mission-hud__mission">
-      <span class="mission-hud__eyebrow">MISSION · {{ phaseLabel[phase] }}</span>
-      <strong class="mission-hud__title" :title="title">{{ title }}</strong>
-    </div>
-
     <div class="mission-hud__console">
       <!-- Full card while the console panel is closed; it is the only place the
            latest message is visible, so clicking it opens the transcript. -->
@@ -305,41 +288,6 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   border-color: rgb(var(--color-panelActive) / 0.7);
 }
 
-.mission-hud__mission {
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-  min-width: 6.5rem;
-  max-width: 14rem;
-}
-
-.mission-hud__eyebrow {
-  overflow: hidden;
-  font-size: 0.5rem;
-  letter-spacing: 0.16em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.6;
-}
-
-.mission-hud[data-phase='fly'] .mission-hud__eyebrow {
-  color: rgb(var(--color-simActiveButton));
-  opacity: 1;
-}
-
-.mission-hud[data-phase='debrief'] .mission-hud__eyebrow {
-  color: rgb(var(--color-panelActive));
-  opacity: 1;
-}
-
-.mission-hud__title {
-  overflow: hidden;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .mission-hud__console {
   display: flex;
   flex: 1;
@@ -509,10 +457,6 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 }
 
 @media (max-width: 1120px) {
-  .mission-hud__mission {
-    display: none;
-  }
-
   .mission-hud {
     gap: 0.3rem;
   }
