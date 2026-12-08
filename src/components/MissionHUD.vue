@@ -176,26 +176,6 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
       <button
         type="button"
         class="mission-hud__button"
-        :data-active="airflowOpen ? 'true' : 'false'"
-        :aria-pressed="airflowOpen"
-        :aria-label="airflowOpen ? 'Hide airflow' : 'Show airflow'"
-        @click.stop="emit('toggle-airflow')"
-      >
-        AIRFLOW
-      </button>
-      <button
-        type="button"
-        class="mission-hud__button"
-        :data-active="whiteboardOpen ? 'true' : 'false'"
-        :aria-pressed="whiteboardOpen"
-        :aria-label="whiteboardOpen ? 'Hide whiteboard' : 'Show whiteboard'"
-        @click.stop="emit('toggle-whiteboard')"
-      >
-        BOARD
-      </button>
-      <button
-        type="button"
-        class="mission-hud__button"
         :data-active="autopilotOpen ? 'true' : 'false'"
         :aria-pressed="autopilotOpen"
         aria-label="Toggle autopilot"
@@ -203,16 +183,8 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
       >
         A/P
       </button>
-      <button
-        type="button"
-        class="mission-hud__button"
-        :data-active="airportOpen ? 'true' : 'false'"
-        :aria-pressed="airportOpen"
-        aria-label="Toggle airport"
-        @click.stop="emit('toggle-airport')"
-      >
-        AIRPORT
-      </button>
+
+      <span class="mission-hud__divider" aria-hidden="true"></span>
       <button
         type="button"
         class="mission-hud__button"
@@ -236,12 +208,32 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
       <button
         type="button"
         class="mission-hud__button"
-        :data-active="lessonsOpen ? 'true' : 'false'"
-        :aria-pressed="lessonsOpen"
-        :aria-label="lessonsOpen ? 'Close lessons' : 'Open lessons'"
-        @click.stop="emit('toggle-lessons')"
+        :data-active="airportOpen ? 'true' : 'false'"
+        :aria-pressed="airportOpen"
+        aria-label="Toggle airport"
+        @click.stop="emit('toggle-airport')"
       >
-        LESSONS
+        AIRPORT
+      </button>
+      <button
+        type="button"
+        class="mission-hud__button"
+        :data-active="airflowOpen ? 'true' : 'false'"
+        :aria-pressed="airflowOpen"
+        :aria-label="airflowOpen ? 'Hide airflow' : 'Show airflow'"
+        @click.stop="emit('toggle-airflow')"
+      >
+        AIRFLOW
+      </button>
+      <button
+        type="button"
+        class="mission-hud__button"
+        :data-active="whiteboardOpen ? 'true' : 'false'"
+        :aria-pressed="whiteboardOpen"
+        :aria-label="whiteboardOpen ? 'Hide whiteboard' : 'Show whiteboard'"
+        @click.stop="emit('toggle-whiteboard')"
+      >
+        BOARD
       </button>
       <button
         type="button"
@@ -254,6 +246,16 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
       >
         <span class="mission-hud__status-dot" aria-hidden="true"></span>
         CLASS
+      </button>
+      <button
+        type="button"
+        class="mission-hud__button"
+        :data-active="lessonsOpen ? 'true' : 'false'"
+        :aria-pressed="lessonsOpen"
+        :aria-label="lessonsOpen ? 'Close lessons' : 'Open lessons'"
+        @click.stop="emit('toggle-lessons')"
+      >
+        LESSONS
       </button>
     </div>
   </div>
@@ -399,6 +401,14 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   justify-content: flex-end;
   gap: 0.2rem;
   margin-left: auto;
+}
+
+.mission-hud__divider {
+  flex: none;
+  width: 1px;
+  height: 1.1rem;
+  margin: 0 0.15rem;
+  background: rgb(var(--color-panelBorder));
 }
 
 .mission-hud__button {

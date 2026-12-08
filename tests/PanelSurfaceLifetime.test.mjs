@@ -11,6 +11,8 @@ const host = readFileSync(new URL('../src/components/SurfaceHost.vue', import.me
 const mountedOnce = [
   ['SimDataDisplay', /<SimDataDisplay/g],
   ['FlightModelSurface', /<FlightModelSurface/g],
+  ['ControlsSurface', /<ControlsSurface/g],
+  ['JoystickSurface', /<JoystickSurface/g],
   ['ClassroomSurface', /<ClassroomSurface/g],
   ['LearningModulesSurface', /<LearningModulesSurface/g],
   ['AirportSurface', /<AirportSurface/g],
@@ -30,6 +32,8 @@ test('stateful panel surfaces are mounted once at the application root', () => {
     'learningmodules',
     'prompt',
     'airport',
+    'controls',
+    'joystick',
   ]) {
     assert.ok(
       source.includes(`<SurfacePortal surface="${surface}">`),

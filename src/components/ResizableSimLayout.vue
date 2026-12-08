@@ -45,7 +45,30 @@
                 'sim-panel-host-suppressed': panel.suppressed,
               }"
             >
-              <slot :name="panel.id"></slot>
+              <div
+                v-if="layout === 'pilot' && panel.id === 'cockpit'"
+                class="pilot-cockpit-row relative flex h-full w-full min-h-0 min-w-0"
+              >
+                <div
+                  class="pilot-cockpit-pane h-full min-h-0 min-w-0 overflow-hidden"
+                  :style="{ width: props.stageCount === 0 ? '100%' : '50%' }"
+                >
+                  <slot :name="panel.id"></slot>
+                </div>
+                <div
+                  v-show="props.stageCount > 0"
+                  class="pilot-stage-pane h-full min-h-0 min-w-0 overflow-hidden"
+                  :class="{ 'border-l border-simElementBorder': props.stageCount === 1 }"
+                  :style="
+                    props.stageCount > 1
+                      ? { position: 'absolute', inset: '0', width: '100%', zIndex: 30 }
+                      : { width: '50%' }
+                  "
+                >
+                  <slot name="stage"></slot>
+                </div>
+              </div>
+              <slot v-else :name="panel.id"></slot>
             </div>
           </Pane>
         </Splitpanes>
@@ -82,12 +105,14 @@ const props = withDefaults(
     pilotConsoleOpen?: boolean
     pilotPlotsOpen?: boolean
     pilotAutopilotOpen?: boolean
+    stageCount?: number
   }>(),
   {
     maximizedPanel: null,
     pilotConsoleOpen: true,
     pilotPlotsOpen: true,
     pilotAutopilotOpen: true,
+    stageCount: 0,
   },
 )
 

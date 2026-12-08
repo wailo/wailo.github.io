@@ -128,7 +128,7 @@ export function simPropertiesFixture() {
     },
   }
   const source = componentScript('Sim')
-  const surfaceSource = componentScript('FlightModelSurface')
+  const surfaceSource = componentScript('ControlsBody')
   const names = [
     'renderSignal',
     'activeAircraftType',

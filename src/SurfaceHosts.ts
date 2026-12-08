@@ -2,9 +2,9 @@ import { shallowReactive } from 'vue'
 
 /**
  * Surfaces that outlive a layout. The cockpit is not listed: it owns the
- * rendering canvas and occupies the same pane in every layout. The airport
- * surface is pilot-mode-only: the pilot Airport drawer hosts it, while
- * Instructor shows the Airport tab inside the Flight Model surface.
+ * rendering canvas and occupies the same pane in every layout. Airport,
+ * Controls and Joystick are Pilot stage surfaces; Instructor shows Airport as
+ * a tab inside the Flight Model surface.
  */
 export type SurfaceId =
   | 'realtime'
@@ -15,6 +15,8 @@ export type SurfaceId =
   | 'learningmodules'
   | 'prompt'
   | 'airport'
+  | 'controls'
+  | 'joystick'
 
 /**
  * Layouts only move panel surfaces; they do not own them. A surface is mounted

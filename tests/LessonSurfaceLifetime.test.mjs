@@ -32,7 +32,7 @@ test('each layout provides a host for the lesson surface', () => {
   )
   assert.match(
     source,
-    /aria-label="Lessons"[\s\S]*?<SurfaceHost surface="learningmodules"/,
-    'the pilot drawer must expose a host for the same surface',
+    /<template #stage>[\s\S]*?surface="learningmodules"[\s\S]*?<\/template>/,
+    'the pilot stage must expose a host for the same surface',
   )
 })

@@ -47,6 +47,7 @@
       :pilot-console-open="pilotConsoleOpen"
       :pilot-plots-open="pilotPlotsOpen"
       :pilot-autopilot-open="pilotAutopilotOpen"
+      :stage-count="openStage.length"
     >
       <template #cockpit>
         <!-- Panel 1 -->
@@ -110,114 +111,79 @@
                 :fullscreen-control="cockpitFullscreenControl"
                 :layout-controls="cockpitLayoutControls"
               />
-
-              <aside
-                v-if="sim_module_loaded && isPilotMode && controlsDrawerOpen"
-                class="absolute right-2 top-2 bottom-2 z-20 flex w-[30rem] max-w-[94%] flex-col overflow-hidden rounded border border-panelBorder bg-transparent shadow-2xl backdrop-blur-sm"
-                aria-label="Flight controls"
-                @click.stop
-                @keydown.esc="controlsDrawerOpen = false"
-              >
-                <SurfaceHost surface="flightmodel" />
-              </aside>
-
-              <!-- Airport floats in pilot view. It is a primary overlay peer to
-                   Controls, so only one drawer is open at a time. -->
-              <aside
-                v-if="sim_module_loaded && isPilotMode && airportDrawerOpen"
-                class="absolute right-2 top-2 bottom-2 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
-                aria-label="Airport and approaches"
-                @click.stop
-                @keydown.esc="airportDrawerOpen = false"
-              >
-                <SurfaceHost surface="airport" />
-              </aside>
-
-              <aside
-                v-if="sim_module_loaded && isPilotMode && classroomDrawerOpen"
-                class="absolute right-2 top-2 bottom-2 z-20 flex w-[26rem] max-w-[92%] flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
-                aria-label="Classroom and account"
-                @click.stop
-                @keydown.esc="classroomDrawerOpen = false"
-              >
-                <SurfaceHost surface="classroom" />
-              </aside>
-
-              <aside
-                v-if="sim_module_loaded && isPilotMode"
-                v-show="lessonsOpen"
-                class="absolute inset-x-2 top-2 bottom-2 z-20 flex min-h-0 flex-col overflow-hidden rounded border border-panelBorder bg-panelContentBackground/95 shadow-2xl backdrop-blur-sm"
-                aria-label="Lessons"
-                @click.stop
-                @keydown.esc="lessonsOpen = false"
-              >
-                <!-- The lesson surface is mounted once at the root, so a running
-                     lesson survives layout changes and a closed drawer. -->
-                <SurfaceHost surface="learningmodules" />
-              </aside>
-
-              <div
-                v-if="sim_module_loaded && isPilotMode"
-                v-show="airflowOpen || whiteboardOpen"
-                class="pilot-tool-overlays absolute inset-x-2 top-8 bottom-2 z-20"
-                :data-paired="airflowOpen && whiteboardOpen ? 'true' : 'false'"
-              >
-                <aside v-if="airflowOpen" class="min-h-0 min-w-0" aria-label="Airflow">
-                  <Panel :status="`${1000 / update_interval_ms} HZ`" class="h-full">
-                    <template #header-actions>
-                      <button
-                        type="button"
-                        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
-                        title="Hide airflow"
-                        aria-label="Hide airflow"
-                        @click.stop="airflowOpen = false"
-                      >
-                        ×
-                      </button>
-                    </template>
-                    <template #Airflow>
-                      <Airflow
-                        v-if="sim_module_loaded"
-                        class="h-full w-full"
-                        :sim-props="allSimProps"
-                        :lift-coefficient="airflowState.liftCoefficient"
-                        :max-angle-of-attack="airflowState.maxAngleOfAttack"
-                        :stalling="airflowState.stalling"
-                      />
-                    </template>
-                  </Panel>
-                </aside>
-
-                <aside v-show="whiteboardOpen" class="min-h-0 min-w-0" aria-label="Whiteboard">
-                  <Panel status="READY" class="h-full">
-                    <template #header-actions>
-                      <button
-                        type="button"
-                        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
-                        title="Hide whiteboard"
-                        aria-label="Hide whiteboard"
-                        @click.stop="whiteboardOpen = false"
-                      >
-                        ×
-                      </button>
-                    </template>
-                    <template #Whiteboard>
-                      <Whiteboard
-                        ref="whiteBoardComponentRef"
-                        v-if="sim_module_loaded"
-                        class="w-full h-full"
-                        @history-updated="handleWhiteboardHistory"
-                      />
-                    </template>
-                  </Panel>
-                </aside>
-              </div>
             </div>
           </template>
           <template #Keyboard-Commands>
             <CockpitKeyboardCommands :aircraft-type="activeAircraftType" />
           </template>
         </Panel>
+      </template>
+      <template #stage>
+        <div
+          v-if="sim_module_loaded && isPilotMode"
+          class="pilot-stage flex h-full w-full min-h-0 min-w-0 gap-px"
+        >
+          <div
+            v-for="panelId in openStage"
+            :key="panelId"
+            class="pilot-stage-slot flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+            @keydown.esc="closeStagePanel(panelId)"
+          >
+            <SurfaceHost surface="controls" v-if="panelId === 'controls'" />
+            <SurfaceHost surface="joystick" v-else-if="panelId === 'joystick'" />
+            <SurfaceHost surface="airport" v-else-if="panelId === 'airport'" />
+            <SurfaceHost surface="classroom" v-else-if="panelId === 'classroom'" />
+            <SurfaceHost surface="learningmodules" v-else-if="panelId === 'lessons'" />
+            <Panel
+              v-else-if="panelId === 'airflow'"
+              :status="`${1000 / update_interval_ms} HZ`"
+              class="h-full"
+            >
+              <template #header-actions>
+                <button
+                  type="button"
+                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+                  title="Hide airflow"
+                  aria-label="Hide airflow"
+                  @click.stop="closeStagePanel('airflow')"
+                >
+                  ×
+                </button>
+              </template>
+              <template #Airflow>
+                <Airflow
+                  v-if="sim_module_loaded"
+                  class="h-full w-full"
+                  :sim-props="allSimProps"
+                  :lift-coefficient="airflowState.liftCoefficient"
+                  :max-angle-of-attack="airflowState.maxAngleOfAttack"
+                  :stalling="airflowState.stalling"
+                />
+              </template>
+            </Panel>
+            <Panel v-else-if="panelId === 'whiteboard'" status="READY" class="h-full">
+              <template #header-actions>
+                <button
+                  type="button"
+                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+                  title="Hide whiteboard"
+                  aria-label="Hide whiteboard"
+                  @click.stop="closeStagePanel('whiteboard')"
+                >
+                  ×
+                </button>
+              </template>
+              <template #Whiteboard>
+                <Whiteboard
+                  ref="whiteBoardComponentRef"
+                  v-if="sim_module_loaded"
+                  class="w-full h-full"
+                  @history-updated="handleWhiteboardHistory"
+                />
+              </template>
+            </Panel>
+          </div>
+        </div>
       </template>
       <template #realtime>
         <!-- Panel 2 -->
@@ -406,26 +372,20 @@
         @set-approach-glideslope="setApproachGlideslope"
         @toggle-layer="toggleAirportLayer"
         @set-airport-visible="setAirportWorldVisible"
-        @close="airportDrawerOpen = false"
+        @close="closeStagePanel('airport')"
       />
     </SurfacePortal>
 
     <SurfacePortal surface="flightmodel">
       <FlightModelSurface
         v-if="sim_module_loaded"
-        :variant="isPilotMode ? 'drawer' : 'panel'"
-        :translucent="isPilotMode"
         panel-id="flight-model"
         :status="activeAircraftType"
         :airport-status="airportStatus(airportView)"
         :groups="groupedSimProps"
         :joystick-props="joystickProps"
-        :hidden-tabs="isPilotMode ? ['Airport'] : []"
-        :initial-tab="isPilotMode ? controlsDrawerTab : ''"
         @maximize="togglePanelMaximize"
-        @close="controlsDrawerOpen = false"
         @joystick-input="handleJoystickInput"
-        @tab-change="handleControlsTabChange"
       >
         <template #airport>
           <AirportBody
@@ -440,6 +400,25 @@
           />
         </template>
       </FlightModelSurface>
+    </SurfacePortal>
+
+    <SurfacePortal surface="controls">
+      <ControlsSurface
+        v-if="sim_module_loaded"
+        :groups="groupedSimProps"
+        :status="activeAircraftType"
+        @close="closeStagePanel('controls')"
+      />
+    </SurfacePortal>
+
+    <SurfacePortal surface="joystick">
+      <JoystickSurface
+        v-if="sim_module_loaded"
+        :joystick-props="joystickProps"
+        :status="activeAircraftType"
+        @close="closeStagePanel('joystick')"
+        @joystick-input="handleJoystickInput"
+      />
     </SurfacePortal>
 
     <SurfacePortal surface="classroom">
@@ -458,7 +437,7 @@
         @login="handleClassroomLogin"
         @logout="handleClassroomLogout"
         @maximize="togglePanelMaximize('classroom')"
-        @close="classroomDrawerOpen = false"
+        @close="closeStagePanel('classroom')"
         @api-data="handleClassroomApiData"
         @api-script="handleClassroomApiScript"
         @whiteboard="handleClassroomWhiteboard"
@@ -489,7 +468,7 @@
         @start="handleLessonStart"
         @reset="handleLessonReset"
         @error="handleLessonError"
-        @close="lessonsOpen = false"
+        @close="closeStagePanel('lessons')"
       />
     </SurfacePortal>
 
@@ -533,13 +512,13 @@
       :console-open="pilotConsoleOpen"
       :plots-open="pilotPlotsOpen"
       :autopilot-open="pilotAutopilotOpen"
-      :airport-open="airportDrawerOpen"
-      :controls-open="controlsDrawerOpen && controlsDrawerTab === 'Controls'"
-      :joystick-open="controlsDrawerOpen && controlsDrawerTab === 'Joystick'"
-      :classroom-open="classroomDrawerOpen"
-      :lessons-open="lessonsOpen"
-      :airflow-open="airflowOpen"
-      :whiteboard-open="whiteboardOpen"
+      :airport-open="stageHas('airport')"
+      :controls-open="stageHas('controls')"
+      :joystick-open="stageHas('joystick')"
+      :classroom-open="stageHas('classroom')"
+      :lessons-open="stageHas('lessons')"
+      :airflow-open="stageHas('airflow')"
+      :whiteboard-open="stageHas('whiteboard')"
       :classroom-status="classRoomComponentState ? 'Online' : 'Offline'"
       :attention="pilotAttention"
       @toggle-console="toggleConsolePanel"
@@ -581,6 +560,8 @@ import ButtonSwitch from './ButtonSwitch.vue'
 import wButton from './wButton.vue'
 import ClassroomSurface from './ClassroomSurface.vue'
 import FlightModelSurface from './FlightModelSurface.vue'
+import ControlsSurface from './ControlsSurface.vue'
+import JoystickSurface from './JoystickSurface.vue'
 import LearningModulesSurface from './LearningModulesSurface.vue'
 import SimDataDisplay from './DataDisplay.vue'
 import MarkDown from './MarkDown.vue'
@@ -1058,12 +1039,7 @@ const simFunctions = {
     openLayersMapRef.value?.reset()
     isVisuals.value = false
     maximizedPanelId.value = null
-    controlsDrawerOpen.value = false
-    classroomDrawerOpen.value = false
-    lessonsOpen.value = false
-    airportDrawerOpen.value = false
-    airflowOpen.value = false
-    whiteboardOpen.value = false
+    openStage.value = []
     pilotConsoleOpen.value = true
     pilotPlotsOpen.value = true
     pilotAutopilotOpen.value = true
@@ -1093,12 +1069,7 @@ const simFunctions = {
   },
   setLayout: function (mode: typeof layout.value) {
     maximizedPanelId.value = null
-    controlsDrawerOpen.value = false
-    classroomDrawerOpen.value = false
-    lessonsOpen.value = false
-    airportDrawerOpen.value = false
-    airflowOpen.value = false
-    whiteboardOpen.value = false
+    openStage.value = []
     const nextLayout = Object.values(LayoutTypes).includes(mode) ? mode : LayoutTypes.PILOT
     layout.value = nextLayout
     localStorage.setItem(LAYOUT_STORAGE_KEY, nextLayout)
@@ -1129,21 +1100,26 @@ const simFunctions = {
   setTab: function (panelId: string, tabName: string) {
     if (isPilotMode.value) {
       if (panelId === 'realtime' && tabName === 'Airflow') {
-        setPilotOverlay(null)
-        airflowOpen.value = true
+        openStagePanel('airflow')
         return
       }
       if (panelId === 'realtime' && tabName === 'Flight-Data') {
-        airflowOpen.value = false
+        closeStagePanel('airflow')
         return
       }
       if (panelId === 'prompt' && tabName === 'whiteboard') {
-        setPilotOverlay(null)
-        whiteboardOpen.value = true
+        openStagePanel('whiteboard')
         return
       }
       if (panelId === 'prompt' && tabName === 'Console') {
-        whiteboardOpen.value = false
+        closeStagePanel('whiteboard')
+        return
+      }
+      if (
+        (panelId === 'flight-model' || panelId === 'flightmodel') &&
+        (tabName === 'Controls' || tabName === 'Joystick' || tabName === 'Airport')
+      ) {
+        openStagePanel(tabName.toLowerCase() as StagePanel)
         return
       }
     }
@@ -1276,19 +1252,37 @@ const initialLayout = Object.values(LayoutTypes).includes(savedLayout as LayoutT
 const layout = ref<LayoutTypes>(initialLayout)
 const isPilotMode = computed(() => layout.value !== LayoutTypes.INSTRUCTOR)
 const maximizedPanelId = ref<string | null>(null)
-const controlsDrawerOpen = ref(false)
-// The Controls drawer hosts several destinations. Remember the last tab so the
-// drawer and the HUD buttons agree on where the user is.
-type ControlsDrawerTab = 'Controls' | 'Joystick'
-const controlsDrawerTab = ref<ControlsDrawerTab>('Controls')
-const classroomDrawerOpen = ref(false)
-const lessonsOpen = ref(false)
-const airflowOpen = ref(false)
-const whiteboardOpen = ref(false)
+
+// The Pilot stage is a fixed two-slot split beside the cockpit. Every overlay
+// panel shares the same geometry; opening a third evicts the oldest.
+type StagePanel =
+  | 'controls'
+  | 'joystick'
+  | 'airport'
+  | 'classroom'
+  | 'lessons'
+  | 'airflow'
+  | 'whiteboard'
+const STAGE_CAPACITY = 2
+const openStage = ref<StagePanel[]>([])
+const stageHas = (panel: StagePanel) => openStage.value.includes(panel)
+const openStagePanel = (panel: StagePanel) => {
+  if (stageHas(panel)) return
+  if (openStage.value.length >= STAGE_CAPACITY) openStage.value.shift()
+  openStage.value.push(panel)
+}
+const closeStagePanel = (panel: StagePanel) => {
+  const index = openStage.value.indexOf(panel)
+  if (index >= 0) openStage.value.splice(index, 1)
+}
+const toggleStagePanel = (panel: StagePanel) => {
+  if (!isPilotMode.value) return
+  if (stageHas(panel)) closeStagePanel(panel)
+  else openStagePanel(panel)
+}
 const pilotConsoleOpen = ref(true)
 const pilotPlotsOpen = ref(true)
 const pilotAutopilotOpen = ref(true)
-const airportDrawerOpen = ref(false)
 const pilotAttention = ref<PilotAttention | null>(null)
 const pilotAttentionPulse = ref(false)
 let pilotAttentionTimer: number | null = null
@@ -1371,77 +1365,13 @@ const toggleAutopilotPanel = () => {
   }
 }
 
-const toggleAirportPanel = () => {
-  if (!isPilotMode.value) return
-  setPilotOverlay(airportDrawerOpen.value ? null : 'airport')
-}
-
-type PilotOverlay = 'controls' | 'classroom' | 'lessons' | 'airport'
-
-const setPilotOverlay = (target: PilotOverlay | null) => {
-  controlsDrawerOpen.value = target === 'controls'
-  classroomDrawerOpen.value = target === 'classroom'
-  lessonsOpen.value = target === 'lessons'
-  airportDrawerOpen.value = target === 'airport'
-  if (target) {
-    airflowOpen.value = false
-    whiteboardOpen.value = false
-  }
-}
-
-const toggleAirflowPanel = () => {
-  if (!isPilotMode.value) return
-  setPilotOverlay(null)
-  airflowOpen.value = !airflowOpen.value
-}
-
-const toggleWhiteboardPanel = () => {
-  if (!isPilotMode.value) return
-  setPilotOverlay(null)
-  whiteboardOpen.value = !whiteboardOpen.value
-}
-
-const handleControlsTabChange = (tabName: string) => {
-  if (tabName === 'Controls' || tabName === 'Joystick') controlsDrawerTab.value = tabName
-}
-
-const toggleControlsDrawer = () => {
-  if (!isPilotMode.value) return
-  if (!controlsDrawerOpen.value) {
-    // Resume the remembered tab so reopening does not reset the drawer.
-    setPilotOverlay('controls')
-    return
-  }
-  if (controlsDrawerTab.value !== 'Controls') {
-    controlsDrawerTab.value = 'Controls'
-    return
-  }
-  setPilotOverlay(null)
-}
-
-const toggleJoystickDrawer = () => {
-  if (!isPilotMode.value) return
-  if (!controlsDrawerOpen.value) {
-    controlsDrawerTab.value = 'Joystick'
-    setPilotOverlay('controls')
-    return
-  }
-  if (controlsDrawerTab.value !== 'Joystick') {
-    controlsDrawerTab.value = 'Joystick'
-    return
-  }
-  setPilotOverlay(null)
-}
-
-const toggleClassroomDrawer = () => {
-  if (!isPilotMode.value) return
-  setPilotOverlay(classroomDrawerOpen.value ? null : 'classroom')
-}
-
-const toggleLessonsPanel = () => {
-  if (!isPilotMode.value) return
-  setPilotOverlay(lessonsOpen.value ? null : 'lessons')
-}
+const toggleAirportPanel = () => toggleStagePanel('airport')
+const toggleAirflowPanel = () => toggleStagePanel('airflow')
+const toggleWhiteboardPanel = () => toggleStagePanel('whiteboard')
+const toggleControlsDrawer = () => toggleStagePanel('controls')
+const toggleJoystickDrawer = () => toggleStagePanel('joystick')
+const toggleClassroomDrawer = () => toggleStagePanel('classroom')
+const toggleLessonsPanel = () => toggleStagePanel('lessons')
 
 const applyPilotView = (view: PilotViewOptions) => {
   if (view.console !== undefined) {
@@ -1456,28 +1386,20 @@ const applyPilotView = (view: PilotViewOptions) => {
     pilotAutopilotOpen.value = view.autopilot
     if (!view.autopilot && maximizedPanelId.value === 'autopilot') maximizedPanelId.value = null
   }
-  // HUD overlays share the same layer. If a lesson requests more than one,
-  // the last one in this priority list wins; otherwise respect explicit flags.
-  const requestedOverlay = (
-    [
-      ['controls', view.controls === true],
-      ['lessons', view.lessons === true],
-      ['airport', view.airport === true],
-      ['classroom', view.classroom === true],
-    ] as const
-  )
-    .filter(([, open]) => open)
-    .at(-1)?.[0]
-  if (requestedOverlay) {
-    setPilotOverlay(requestedOverlay)
-  } else {
-    if (view.airflow === true || view.whiteboard === true) setPilotOverlay(null)
-    if (view.controls !== undefined) controlsDrawerOpen.value = view.controls
-    if (view.lessons !== undefined) lessonsOpen.value = view.lessons
-    if (view.airport !== undefined) airportDrawerOpen.value = view.airport
-    if (view.classroom !== undefined) classroomDrawerOpen.value = view.classroom
-    if (view.airflow !== undefined) airflowOpen.value = view.airflow
-    if (view.whiteboard !== undefined) whiteboardOpen.value = view.whiteboard
+  // Every overlay panel is a peer in the two-slot stage. Explicit flags open or
+  // close their panel; a third open evicts the oldest.
+  const stageRequests = [
+    ['controls', view.controls],
+    ['joystick', view.joystick],
+    ['lessons', view.lessons],
+    ['airport', view.airport],
+    ['classroom', view.classroom],
+    ['airflow', view.airflow],
+    ['whiteboard', view.whiteboard],
+  ] as const
+  for (const [panel, open] of stageRequests) {
+    if (open === true) openStagePanel(panel)
+    else if (open === false) closeStagePanel(panel)
   }
   if (view.attention !== undefined) setPilotAttention(view.attention)
   void nextTick(() => window.dispatchEvent(new Event('resize')))
@@ -1490,6 +1412,11 @@ const togglePanelMaximize = (panelId: string) => {
 watch([pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen], () => {
   void nextTick(() => window.dispatchEvent(new Event('resize')))
 })
+
+watch(
+  () => openStage.value.join(','),
+  () => void nextTick(() => window.dispatchEvent(new Event('resize'))),
+)
 
 // Initialize theme from localStorage
 const initializeTheme = () => {
@@ -1554,8 +1481,6 @@ const lessonUtilityFuncs = computed(() => ({
 const handleLessonStart = () => {
   scriptComponentStatus.value = 'IN-PROGRESS'
   if (isPilotMode.value) {
-    lessonsOpen.value = false
-    airportDrawerOpen.value = false
     pilotConsoleOpen.value = true
     simFunctions.setTab('prompt', 'Console')
   }
@@ -2415,23 +2340,6 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
 </script>
 
 <style scoped>
-.pilot-tool-overlays {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(0, 1fr);
-  gap: 0.5rem;
-}
-
-.pilot-tool-overlays[data-paired='true'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 1280px) {
-  .pilot-tool-overlays[data-paired='true'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .enum-chevron {
   display: flex;
   width: 2.5rem;

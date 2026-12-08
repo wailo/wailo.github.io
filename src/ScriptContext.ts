@@ -62,6 +62,7 @@ export interface PilotViewOptions {
   autopilot?: boolean
   airport?: boolean
   controls?: boolean
+  joystick?: boolean
   classroom?: boolean
   lessons?: boolean
   airflow?: boolean
