@@ -176,23 +176,53 @@ test('simulation autocomplete stays on the flight-training surface', () => {
     assert.ok(!completions.has(name), `${name} leaked into simulation autocomplete`)
 })
 
-test('airport world helpers are typed for runway training scenarios', () => {
-  const completions = completionsAt(`
+test('airport selection and approach overrides use the graphics enums', () => {
+  const worldCompletions = completionsAt(`
     async function lesson(context: ScriptContext) {
       context.controls.world.__CURSOR__
     }
   `)
 
-  for (const name of ['airport_name', 'id', 'selected_approach', 'select_runway_end'])
-    assert.ok(completions.has(name), `missing ${name} from world autocomplete`)
+  for (const name of ['airport_name', 'id', 'layout'])
+    assert.ok(worldCompletions.has(name), `missing ${name} from world autocomplete`)
+  for (const name of ['selected_approach', 'select_runway_end', 'select_runway_end_by_name'])
+    assert.ok(!worldCompletions.has(name), `${name} is still on the world autocomplete`)
+
+  const simulationCompletions = completionsAt(`
+    async function lesson(context: ScriptContext) {
+      context.controls.simulation.__CURSOR__
+    }
+  `)
+
+  for (const name of [
+    'active_airport',
+    'active_runway',
+    'set_active_airport',
+    'set_active_runway',
+    'set_airport_approach_heading',
+    'set_airport_approach_glideslope',
+  ])
+    assert.ok(simulationCompletions.has(name), `missing ${name} from simulation autocomplete`)
 
   const diagnostics = lessonDiagnostics(`
     async function lesson(context: ScriptContext) {
-      context.controls.world.select_runway_end_by_name('27L')
-      const approach = context.controls.world.selected_approach
-      if (approach) context.checkPoint(approach.runway_name)
-      const simulationWorld = context.controls.simulation.world
-      if (simulationWorld) simulationWorld.select_runway_end(0, 1)
+      const { GRAPHICSEAirport, GRAPHICSERunway, simulation } = context.controls
+      simulation.set_active_runway(GRAPHICSERunway.EHAM_36R)
+      const active = simulation.active_runway
+      if (active === GRAPHICSERunway.EHAM_36R) context.checkPoint('36R active')
+      simulation.set_airport_approach_heading(GRAPHICSERunway.EHAM_36R, 271)
+      simulation.set_airport_approach_glideslope(GRAPHICSERunway.EHAM_36R, 3.2)
+      await context.controls.approachReposition(
+        GRAPHICSEAirport.EHAM,
+        GRAPHICSERunway.EHAM_36R,
+        6,
+        0,
+        0,
+        0,
+        180,
+      )
+      const metadata = context.controls.world.layout()
+      context.checkPoint('airport layout', { metadata })
     }
   `)
 

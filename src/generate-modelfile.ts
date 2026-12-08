@@ -45,7 +45,10 @@ function withoutExport(text: string): string {
 function interfaceText(source: SourceFile, name: string, removeClassHandle = false): string {
   let text = withoutExport(source.getInterfaceOrThrow(name).getText())
   if (removeClassHandle) {
-    text = text.replace(`interface ${name} extends ClassHandle`, `interface ${name}`)
+    // Drop the whole heritage list: every `extends` in the bindings is either
+    // the runtime ClassHandle or Iterable, and neither belongs in the lesson
+    // contract. The size()/get() members stay, so the data is still reachable.
+    text = text.replace(new RegExp(`^interface ${name} extends [^{]+`), `interface ${name} `)
   }
 
   const seenMembers = new Set<string>()

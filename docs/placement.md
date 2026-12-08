@@ -11,8 +11,8 @@ target, and the engine does the rest:
 
 ```ts
 FlightSimModule.approachReposition(
-  airportId, // e.g. EHAM_Scenery_Pack
-  runwayId, // the runway end name, e.g. 36R
+  GRAPHICSEAirport.EHAM, // airport enum value, e.g. EHAM
+  GRAPHICSERunway.EHAM_36R, // runway-end enum value, e.g. EHAM_36R
   distanceNm, // nautical miles from the threshold along the final course
   lateralOffsetNm, // signed nautical miles: positive is right of the centreline
   headingOffsetDeg, // track relative to the final course, positive clockwise
@@ -20,6 +20,13 @@ FlightSimModule.approachReposition(
   targetSpeedKt, // knots
 )
 ```
+
+The panel speaks ICAO idents and end names (`EHAM`, `36R`), while the engine
+bindings take enums. `src/components/Sim.vue` maps them by name: each
+`GRAPHICSERunway` key is `<airport>_<end>` (for example `EHAM_36R`), and each
+`GRAPHICSEAirport` key is the ICAO ident, so the mapping neither hard-codes nor
+duplicates a runway table. An unknown pair is ignored rather than mapped to
+`None`.
 
 The engine resolves the threshold position, the height on the glide path and the
 heading, applies them to the flight model and handles a paused simulation
@@ -55,8 +62,8 @@ centreline: the aircraft lands flying up the diagram. Its strip is the 0 NM
 target — the dot in the threshold markings marks the point — and clicking it
 places the aircraft at the threshold with `targetSpeedKt = 0` and
 `altitudeOffsetFt = -100`, so it settles on the ground instead of hovering at the
-threshold crossing height. The muted line above the strip shows course,
-glideslope and TCH.
+threshold crossing height. The line above the strip edits the approach course
+and glide slope and reads out TCH; see below.
 
 Every other dot is one `approachReposition` call with the arguments below; the
 bar through the dot is the track over the ground, so a dot and its bar say
@@ -157,13 +164,59 @@ park it on the centreline at the threshold itself. The next diagram target retur
 `SPD` and `ALT OFS` to their defaults unless they have been edited since the
 threshold.
 
+## Selecting an approach
+
+`AirportBody.vue` emits `select-approach(runwayIndex, endIndex)`. `Sim.vue` finds
+that end in the metadata, maps its `endName` to `GRAPHICSERunway`, and calls
+`simulation.set_active_runway(...)`. `simulation.active_runway` reports the
+current selection, and `snapshotAirport` turns it back into `selectedKey` by
+matching `endName`, so the panel and the engine never store separate selections.
+
+## Approach course and glide slope
+
+The line above the diagram is editable:
+
+| Field | Engine call                                    | Effect                                                                                      | Limits                                   |
+| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| `CRS` | `set_airport_approach_heading(runway, deg)`    | rotates the approach course, aim point, cues and placement; the runway itself does not move | any finite value, normalised to [0, 360) |
+| `GS`  | `set_airport_approach_glideslope(runway, deg)` | rebuilds the approach path and cues and pushes the slope into the ILS beacon                | greater than 0 and less than 90          |
+| `TCH` | —                                              | read-out only                                                                               |                                          |
+
+Both fields follow the engine value until edited, then hold the entry and commit
+on blur or Enter. An empty entry reverts; a rejected value also reverts, because
+`Sim.vue` invalidates the cached layout and refreshes only when the setter
+returns `true`.
+
+The glide slope reaches the navigation database as well as the geometry, so the
+ILS tracks the slope that is drawn. The course override rotates the rendered
+approach and the placement, but the ILS localizer still uses the course baked
+from the runway-end heading at load. Making the localizer follow `CRS` needs an
+engine-side `nav_bridge` update; until then the field is worded as the true
+approach course, not the ILS course.
+
+Overrides are per runway end and last for the loaded airport. Changing airports
+rebuilds the world and restores the published values; there is no reset button.
+
 ## Airport data
 
-`world.airportMetadata()` returns the whole layout — approaches, runways, parking,
-holding points and the datum — as plain JavaScript objects. It is not cheap: the
-EHAM tree is around two thousand objects and takes about 12 ms to build, so
-`snapshotAirport` builds it once per loaded airport and caches it by airport
-ident. Do not call it from a render or animation path.
+`world.layout()` returns the loaded airport's layout as embind handles:
+`AirportLayout` with the approaches, runways, parking and holding-point lists.
+Reading it is not cheap: walking the vectors and copying every record into the
+panel's plain objects allocates a tree of around two thousand objects and takes
+about 12 ms on EHAM, so `snapshotAirport` does it once per loaded airport and
+caches the result by airport ident. Do not call `layout()` from a render or
+animation path.
+
+The lists are embind vectors (`size()`/`get()`, and iterable), so
+`src/AirportState.ts` walks them with `Array.from` and keeps plain objects; the
+Vue tree never retains a native handle. `RunwayInfo` exposes its two ends as
+`end0`/`end1` rather than a list, and parking and holding points carry their
+coordinates in a `Geo` handle named `location`.
+
+An approach override mutates the engine layout, so `Sim.vue` calls
+`invalidateAirportLayout()` after a successful setter and refreshes the snapshot;
+without that the cached panel would keep showing the pre-edit course and glide
+slope.
 
 The binding carries no taxi nodes or edges; placement never needs them.
 

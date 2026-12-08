@@ -402,6 +402,8 @@
         :layers="airportLayers"
         @select-approach="selectAirportApproach"
         @reposition-approach="repositionApproach"
+        @set-approach-course="setApproachCourse"
+        @set-approach-glideslope="setApproachGlideslope"
         @toggle-layer="toggleAirportLayer"
         @set-airport-visible="setAirportWorldVisible"
         @close="airportDrawerOpen = false"
@@ -431,6 +433,8 @@
             :layers="airportLayers"
             @select-approach="selectAirportApproach"
             @reposition-approach="repositionApproach"
+            @set-approach-course="setApproachCourse"
+            @set-approach-glideslope="setApproachGlideslope"
             @toggle-layer="toggleAirportLayer"
             @set-airport-visible="setAirportWorldVisible"
           />
@@ -589,7 +593,17 @@ import { RemoteCallManager, RemoteCall, RemoteEvent } from '../RemoteCallManager
 import type { JoystickInput, JoystickSwitch } from './Joystick.vue'
 import { applyJoystickChanges } from '../JoystickControls'
 import { trackSimulationValues } from '../SimulationValues'
-import { airportStatus, snapshotAirport, type ApproachRepositionRequest } from '../AirportState'
+import {
+  airportEnumValue,
+  airportStatus,
+  activeRunwayEndName,
+  invalidateAirportLayout,
+  runwayEnumValue,
+  snapshotAirport,
+  type ApproachCourseRequest,
+  type ApproachGlideslopeRequest,
+  type ApproachRepositionRequest,
+} from '../AirportState'
 import Whiteboard from './Whiteboard.vue'
 import { pb } from '../Pocketbase/pocketbase'
 import {
@@ -1813,7 +1827,11 @@ const airflowState = computed(() => {
 const airportView = computed(() => {
   renderSignal.value
   if (!FlightSimModule) return null
-  return snapshotAirport(FlightSimModule.simulation)
+  const module = FlightSimModule
+  return snapshotAirport(
+    module.simulation,
+    activeRunwayEndName(module.GRAPHICSERunway, module.simulation.active_runway),
+  )
 })
 
 const refreshAirportView = () => {
@@ -1833,10 +1851,19 @@ const toggleAirportLayer = (layer: SimulationProperties) => {
 }
 
 const selectAirportApproach = (runwayIndex: number, endIndex: number) => {
-  if (!FlightSimModule) return
-  // The simulation-level call is the one this panel has always used; resample
-  // the world afterwards so the selection shows up on the same frame.
-  FlightSimModule.simulation.airport_select_runway_end(runwayIndex, endIndex)
+  const module = FlightSimModule
+  const airport = airportView.value
+  if (!module || !airport?.airportId) return
+
+  const approach = airport.metadata?.approaches.find(
+    (candidate) => candidate.runwayIndex === runwayIndex && candidate.endIndex === endIndex,
+  )
+  if (!approach) return
+
+  const runway = runwayEnumValue(module.GRAPHICSERunway, airport.airportId, approach.endName)
+  if (runway === null) return
+
+  module.simulation.set_active_runway(runway)
   refreshAirportView()
 }
 
@@ -1848,9 +1875,16 @@ const selectAirportApproach = (runwayIndex: number, endIndex: number) => {
 const repositionApproach = (request: ApproachRepositionRequest) => {
   const module = FlightSimModule
   if (!module) return
+
+  // The panel speaks ICAO idents and end designators; the engine's new
+  // bindings take airport-qualified enums.
+  const airport = airportEnumValue(module.GRAPHICSEAirport, request.airportId)
+  const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
+  if (airport === null || runway === null) return
+
   module.approachReposition(
-    request.airportId,
-    request.runwayId,
+    airport,
+    runway,
     request.distanceNm,
     request.lateralOffsetNm,
     request.headingOffsetDeg,
@@ -1858,6 +1892,34 @@ const repositionApproach = (request: ApproachRepositionRequest) => {
     request.targetSpeedKt,
   )
   refreshAirportView()
+}
+
+// Approach overrides mutate the engine layout, so the cached metadata has to be
+// dropped or the panel keeps showing the pre-edit course/glide slope.
+const setApproachCourse = (request: ApproachCourseRequest) => {
+  const module = FlightSimModule
+  if (!module) return
+
+  const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
+  if (runway === null) return
+
+  if (module.simulation.set_airport_approach_heading(runway, request.courseTrueDeg)) {
+    invalidateAirportLayout()
+    refreshAirportView()
+  }
+}
+
+const setApproachGlideslope = (request: ApproachGlideslopeRequest) => {
+  const module = FlightSimModule
+  if (!module) return
+
+  const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
+  if (runway === null) return
+
+  if (module.simulation.set_airport_approach_glideslope(runway, request.glideslopeDeg)) {
+    invalidateAirportLayout()
+    refreshAirportView()
+  }
 }
 
 const simulationPanelControls = computed(() =>

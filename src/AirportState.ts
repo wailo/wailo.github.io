@@ -1,13 +1,16 @@
-import type { graphics } from './wasm/generated/flightsimulator_exec'
+import type {
+  AirportLayout,
+  Approach,
+  GRAPHICSEAirport,
+  GRAPHICSERunway,
+  HoldingPoint,
+  ParkingPosition,
+  RunwayEndInfo,
+  RunwayInfo,
+  graphics,
+} from './wasm/generated/flightsimulator_exec'
 
-/** A latitude/longitude pair. */
-export interface GeoPoint {
-  lat: number
-  lon: number
-}
-
-/**
- * What the panel asks the engine to reposition to. The engine owns the
+/** What the panel asks the engine to reposition to. The engine owns the
  * geometry: the panel only forwards the selected approach and the preset.
  */
 export interface ApproachRepositionRequest {
@@ -24,6 +27,24 @@ export interface ApproachRepositionRequest {
   altitudeOffsetFt: number
   /** Target speed in knots. */
   targetSpeedKt: number
+}
+
+/** A per-runway-end true-course override requested by the panel. */
+export interface ApproachCourseRequest {
+  airportId: string
+  /** The runway end name, for example `36R`. */
+  runwayId: string
+  /** True course in degrees; the engine normalises it into [0, 360). */
+  courseTrueDeg: number
+}
+
+/** A per-runway-end glide-slope override requested by the panel. */
+export interface ApproachGlideslopeRequest {
+  airportId: string
+  /** The runway end name, for example `36R`. */
+  runwayId: string
+  /** Glide slope in degrees, greater than 0 and less than 90. */
+  glideslopeDeg: number
 }
 
 /** One approach as the Airport panel renders it. */
@@ -95,7 +116,6 @@ export interface AirportHoldingView {
  * objects (about 12 ms on EHAM).
  */
 export interface AirportMetadata {
-  datum: GeoPoint | null
   approaches: AirportApproachView[]
   runways: AirportRunwayView[]
   gates: AirportGateView[]
@@ -115,6 +135,41 @@ export interface AirportView {
 export const approachKey = (runwayIndex: number, endIndex: number) => `${runwayIndex}:${endIndex}`
 
 /**
+ * The engine enumerates runway ends as `<airport>_<designation>` (for example
+ * `EHAM_36R`), and the designation is exactly the metadata `end_name`. These
+ * helpers translate between the panel's strings/keys and the embind enums
+ * without duplicating the engine's runway table.
+ */
+export function activeRunwayEndName(
+  runways: Readonly<Record<string, number>>,
+  activeRunway: number,
+): string | null {
+  const name = Object.keys(runways).find((key) => runways[key] === activeRunway)
+  if (!name) return null
+  const separator = name.indexOf('_')
+  return separator >= 0 ? name.slice(separator + 1) : null
+}
+
+/** The `GRAPHICSERunway` value for an airport's runway end, or null. */
+export function runwayEnumValue(
+  runways: Readonly<Record<string, number>>,
+  airportId: string,
+  endName: string,
+): GRAPHICSERunway | null {
+  const value = runways[`${airportId}_${endName}`]
+  return value === undefined ? null : (value as GRAPHICSERunway)
+}
+
+/** The `GRAPHICSEAirport` value for an ICAO airport ident, or null. */
+export function airportEnumValue(
+  airports: Readonly<Record<string, number>>,
+  airportId: string,
+): GRAPHICSEAirport | null {
+  const value = airports[airportId]
+  return value === undefined ? null : (value as GRAPHICSEAirport)
+}
+
+/**
  * Reads a numeric field that follows a source until it is edited.
  *
  * `v-model` on an `<input type="number">` casts the entered text to a number
@@ -129,77 +184,25 @@ export function draftNumber(draft: string | number | null, fallback: number): nu
 }
 
 // ---------------------------------------------------------------------------
-// The snake_case tree the engine serialises. It is typed here rather than in
-// the generated bindings, which expose airportMetadata() as `any`.
+// The engine hands over its live layout as embind handles. It is read once per
+// loaded airport into plain objects, so the Vue tree neither owns native
+// handles nor touches the engine during rendering.
 // ---------------------------------------------------------------------------
 
-interface RawApproach {
-  runway_index: number
-  end_index: number
-  runway_name: string
-  end_name: string
-  course_true_deg: number
-  glideslope_deg: number
-  tch_m: number
-  length_m: number
-  width_m: number
-  displaced_m: number
-}
-
-interface RawRunwayEnd {
-  name: string
-  true_heading_deg: number
-  displaced_m: number
-  blastpad_m: number
-  markings: number
-  approach: number
-  touchdown: number
-  reil: number
-  glideslope_deg: number
-}
-
-interface RawRunway {
-  name: string
-  length_m: number
-  width_m: number
-  ends?: RawRunwayEnd[]
-}
-
-interface RawParking {
-  name: string
-  type: string
-  operation: string
-  true_heading_deg: number
-  icao_width: string
-  lat: number
-  lon: number
-  aircraft_types?: string[]
-  airlines?: string[]
-}
-
-interface RawHoldingPoint {
-  name: string
-  lat: number
-  lon: number
-  true_heading_deg: number
-  runway_ends?: string[]
-  painted?: boolean
-}
-
-interface RawAirportMetadata {
-  approaches?: RawApproach[]
-  runways?: RawRunway[]
-  parking?: RawParking[]
-  holding_points?: RawHoldingPoint[]
-  datum?: GeoPoint
-}
-
-type AirportLayout = Omit<AirportMetadata, 'selectedKey'>
+type AirportLayoutData = Omit<AirportMetadata, 'selectedKey'>
 type AirportWorld = NonNullable<graphics['world']>
 
-const asList = <T>(value: T[] | undefined): T[] => (Array.isArray(value) ? value : [])
+/** Reads an embind vector; malformed data degrades to an empty list. */
+const asItems = <T>(value: Iterable<T> | null | undefined): T[] => {
+  if (!value || typeof value === 'string') return []
+  try {
+    return Array.from(value)
+  } catch {
+    return []
+  }
+}
 
-const toApproach = (raw: RawApproach): AirportApproachView => ({
+const toApproach = (raw: Approach): AirportApproachView => ({
   key: approachKey(raw.runway_index, raw.end_index),
   runwayIndex: raw.runway_index,
   endIndex: raw.end_index,
@@ -213,33 +216,37 @@ const toApproach = (raw: RawApproach): AirportApproachView => ({
   displacedM: raw.displaced_m,
 })
 
-const toRunway = (raw: RawRunway, index: number): AirportRunwayView => {
+const toRunwayEnd = (raw: RunwayEndInfo, runwayKey: string): AirportRunwayEndView => ({
+  key: `${runwayKey}:${raw.name}`,
+  name: raw.name,
+  headingDeg: raw.true_heading_deg,
+  displacedM: raw.displaced_m,
+  blastpadM: raw.blastpad_m,
+  markings: raw.markings,
+  approach: raw.approach,
+  touchdown: raw.touchdown,
+  reil: raw.reil,
+  glideslopeDeg: raw.glideslope_deg,
+})
+
+// std::array has no embind container support, so a runway arrives with its two
+// ends as end0/end1 instead of a list.
+const toRunway = (raw: RunwayInfo, index: number): AirportRunwayView => {
   const key = `${index}:${raw.name}`
   return {
     key,
     name: raw.name,
     lengthM: raw.length_m,
     widthM: raw.width_m,
-    ends: asList(raw.ends).map((end) => ({
-      key: `${key}:${end.name}`,
-      name: end.name,
-      headingDeg: end.true_heading_deg,
-      displacedM: end.displaced_m,
-      blastpadM: end.blastpad_m,
-      markings: end.markings,
-      approach: end.approach,
-      touchdown: end.touchdown,
-      reil: end.reil,
-      glideslopeDeg: end.glideslope_deg,
-    })),
+    ends: [raw.end0, raw.end1].map((end) => toRunwayEnd(end, key)),
   }
 }
 
 // Only charted gates are offered; tie-downs and misc aprons would add another
 // 144 chips to a panel that already lists every approach.
-const isGate = (raw: RawParking) => String(raw.type).toLowerCase() === 'gate'
+const isGate = (raw: ParkingPosition) => String(raw.type).toLowerCase() === 'gate'
 
-const toGate = (raw: RawParking, index: number): AirportGateView => ({
+const toGate = (raw: ParkingPosition, index: number): AirportGateView => ({
   // Stand names repeat across width classes, so the index keeps the key unique.
   key: `${index}:${raw.name}`,
   name: raw.name,
@@ -247,10 +254,10 @@ const toGate = (raw: RawParking, index: number): AirportGateView => ({
   operation: raw.operation,
   widthClass: raw.icao_width,
   headingDeg: raw.true_heading_deg,
-  lat: raw.lat,
-  lon: raw.lon,
-  aircraftTypes: asList(raw.aircraft_types),
-  airlines: asList(raw.airlines),
+  lat: raw.location.lat,
+  lon: raw.location.lon,
+  aircraftTypes: asItems(raw.aircraft_types),
+  airlines: asItems(raw.airlines),
 })
 
 // The layout names a hold `<taxiway>_stop` (or just `_stop` when the source has
@@ -258,41 +265,35 @@ const toGate = (raw: RawParking, index: number): AirportGateView => ({
 // so it is dropped from the label. Rows with no name at all arrive as an
 // "unnamed entity" sentinel, which is reported as empty so the panel can show a
 // placeholder. The key stays index-based and unaffected.
-const holdingName = (raw: RawHoldingPoint) => {
+const holdingName = (raw: { name: string }) => {
   const name = String(raw.name ?? '')
     .replace(/_(stop|start)$/i, '')
     .trim()
   return /^unnamed\b/i.test(name) ? '' : name
 }
 
-const toHolding = (raw: RawHoldingPoint, index: number): AirportHoldingView => ({
+const toHolding = (raw: HoldingPoint, index: number): AirportHoldingView => ({
   // Hold names repeat many times over the airport, so the index disambiguates.
   key: `${index}:${raw.name}`,
   name: holdingName(raw),
   headingDeg: raw.true_heading_deg,
-  lat: raw.lat,
-  lon: raw.lon,
-  runwayEnds: asList(raw.runway_ends),
+  lat: raw.location.lat,
+  lon: raw.location.lon,
+  runwayEnds: asItems(raw.runway_ends),
   painted: Boolean(raw.painted),
 })
 
-const toDatum = (raw: GeoPoint | undefined): GeoPoint | null =>
-  raw && Number.isFinite(raw.lat) && Number.isFinite(raw.lon)
-    ? { lat: raw.lat, lon: raw.lon }
-    : null
-
-function buildLayout(raw: RawAirportMetadata | null): AirportLayout {
-  if (!raw) return { datum: null, approaches: [], runways: [], gates: [], holdings: [] }
+function buildLayout(raw: AirportLayout | null): AirportLayoutData {
+  if (!raw) return { approaches: [], runways: [], gates: [], holdings: [] }
 
   return {
-    datum: toDatum(raw.datum),
-    approaches: asList(raw.approaches).map(toApproach),
-    runways: asList(raw.runways).map(toRunway),
-    gates: asList(raw.parking).filter(isGate).map(toGate),
+    approaches: asItems(raw.approaches).map(toApproach),
+    runways: asItems(raw.runways).map(toRunway),
+    gates: asItems(raw.parking).filter(isGate).map(toGate),
     // Only painted hold-short lines are real holding positions: the layout
     // derives one point per painted line, so every painted point is offered as
     // it arrives. Node-derived fallbacks are hints, not marked positions.
-    holdings: asList(raw.holding_points)
+    holdings: asItems(raw.holding_points)
       .filter((holding) => Boolean(holding.painted))
       .map(toHolding),
   }
@@ -301,18 +302,24 @@ function buildLayout(raw: RawAirportMetadata | null): AirportLayout {
 // The layout is static for a loaded airport, so it is built once and reused for
 // the life of the page. `world` yields a fresh embind handle on every read, so
 // the airport ident is the cache key rather than the handle.
-let cachedLayout: { airportId: string; layout: AirportLayout } | null = null
+let cachedLayout: { airportId: string; layout: AirportLayoutData } | null = null
 
-function readLayout(world: AirportWorld, airportId: string): AirportLayout {
+function readLayout(world: AirportWorld, airportId: string): AirportLayoutData {
   if (cachedLayout && cachedLayout.airportId === airportId) return cachedLayout.layout
 
-  const raw =
-    typeof world.airportMetadata === 'function'
-      ? (world.airportMetadata() as RawAirportMetadata | null)
-      : null
+  const raw = typeof world.layout === 'function' ? world.layout() : null
   const layout = buildLayout(raw)
   cachedLayout = { airportId, layout }
   return layout
+}
+
+/**
+ * Drop the cached layout so the next snapshot re-reads the engine layout.
+ * Airport approach overrides mutate the engine's layout, so the cached tree
+ * would otherwise keep reporting the pre-override course and glide slope.
+ */
+export function invalidateAirportLayout() {
+  cachedLayout = null
 }
 
 /**
@@ -328,10 +335,13 @@ export function airportStatus(view: AirportView | null): string {
 
 /**
  * Embind getters are not reactive, so the caller resamples this on the UI tick.
- * The layout comes from one airportMetadata() call per loaded airport; only the
+ * The layout comes from one world.layout() call per loaded airport; only the
  * selection is read every tick, which is free by comparison.
  */
-export function snapshotAirport(simulation: graphics): AirportView {
+export function snapshotAirport(
+  simulation: graphics,
+  activeEndName: string | null = null,
+): AirportView {
   // Identity belongs to the loaded world; the simulation only carries the
   // airport visibility and view flags.
   const world = simulation.world
@@ -340,10 +350,12 @@ export function snapshotAirport(simulation: graphics): AirportView {
 
   if (world) {
     const layout = readLayout(world, airportId)
-    const selected = world.selected_approach
+    const selected = activeEndName
+      ? layout.approaches.find((approach) => approach.endName === activeEndName)
+      : undefined
     metadata = {
       ...layout,
-      selectedKey: selected ? approachKey(selected.runway_index, selected.end_index) : null,
+      selectedKey: selected?.key ?? null,
     }
   } else {
     cachedLayout = null

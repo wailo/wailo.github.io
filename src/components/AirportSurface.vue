@@ -2,7 +2,13 @@
 import { computed } from 'vue'
 import AirportBody from './AirportBody.vue'
 import Panel from './Panel.vue'
-import { airportStatus, type ApproachRepositionRequest, type AirportView } from '../AirportState'
+import {
+  airportStatus,
+  type ApproachCourseRequest,
+  type ApproachGlideslopeRequest,
+  type ApproachRepositionRequest,
+  type AirportView,
+} from '../AirportState'
 import type { SimulationProperties } from '../wasm/siminterface'
 
 const props = withDefaults(
@@ -19,6 +25,8 @@ const emit = defineEmits<{
   (event: 'close'): void
   (event: 'select-approach', runwayIndex: number, endIndex: number): void
   (event: 'reposition-approach', request: ApproachRepositionRequest): void
+  (event: 'set-approach-course', request: ApproachCourseRequest): void
+  (event: 'set-approach-glideslope', request: ApproachGlideslopeRequest): void
   (event: 'toggle-layer', layer: SimulationProperties): void
   (event: 'set-airport-visible', visible: boolean): void
 }>()
@@ -50,6 +58,12 @@ const status = computed(() => airportStatus(props.airport))
         "
         @reposition-approach="
           (request: ApproachRepositionRequest) => emit('reposition-approach', request)
+        "
+        @set-approach-course="
+          (request: ApproachCourseRequest) => emit('set-approach-course', request)
+        "
+        @set-approach-glideslope="
+          (request: ApproachGlideslopeRequest) => emit('set-approach-glideslope', request)
         "
         @toggle-layer="(layer: SimulationProperties) => emit('toggle-layer', layer)"
         @set-airport-visible="(visible: boolean) => emit('set-airport-visible', visible)"

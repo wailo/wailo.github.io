@@ -44,9 +44,26 @@ test('generated API contract preserves TypeScript literals and promises', () => 
 
 test('generated contract is limited to the flight-training simulator surface', () => {
   assert.match(modelfile, /interface World \{/)
+  assert.match(modelfile, /layout\(\): AirportLayout \| null;/)
+  assert.match(modelfile, /interface AirportLayout \{/)
   assert.match(modelfile, /interface Approach \{/)
+  assert.match(modelfile, /interface RunwayInfo \{/)
   assert.match(modelfile, /readonly world: World \| null/)
   assert.match(modelfile, /world: World \} & EmbindModule/)
+  // Airport selection moved from world helpers to the graphics enums.
+  assert.match(modelfile, /type GRAPHICSEAirport = 0\|1\|2;/)
+  assert.match(modelfile, /type GRAPHICSERunway = [\d|]+;/)
+  assert.match(modelfile, /readonly active_runway: GRAPHICSERunway;/)
+  assert.match(modelfile, /set_active_runway\(_0: GRAPHICSERunway\): void;/)
+  assert.match(
+    modelfile,
+    /set_airport_approach_heading\(_0: GRAPHICSERunway, _1: number\): boolean;/,
+  )
+  assert.match(
+    modelfile,
+    /approachReposition\(airport_id: GRAPHICSEAirport, runway_id: GRAPHICSERunway,/,
+  )
+  assert.doesNotMatch(modelfile, /selected_approach|select_runway_end/)
   assert.doesNotMatch(modelfile, /HEAP\d|RuntimeExports|WasmModule|GLFW|ClassHandle/)
 })
 

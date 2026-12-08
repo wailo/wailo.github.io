@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { draftNumber } from '../AirportState'
-import type { ApproachRepositionRequest, AirportView } from '../AirportState'
+import type {
+  ApproachCourseRequest,
+  ApproachGlideslopeRequest,
+  ApproachRepositionRequest,
+  AirportView,
+} from '../AirportState'
 import type { SimulationProperties } from '../wasm/siminterface'
 
 // ---------------------------------------------------------------------------
@@ -21,6 +26,8 @@ const props = withDefaults(
 const emit = defineEmits<{
   (event: 'select-approach', runwayIndex: number, endIndex: number): void
   (event: 'reposition-approach', request: ApproachRepositionRequest): void
+  (event: 'set-approach-course', request: ApproachCourseRequest): void
+  (event: 'set-approach-glideslope', request: ApproachGlideslopeRequest): void
   (event: 'toggle-layer', layer: SimulationProperties): void
   (event: 'set-airport-visible', visible: boolean): void
 }>()
@@ -53,10 +60,6 @@ const SUB_SECTION =
 // Helpers
 // ---------------------------------------------------------------------------
 
-const formatCoordinate = (value: number, axis: 'lat' | 'lon') => {
-  const hemisphere = axis === 'lat' ? (value >= 0 ? 'N' : 'S') : value >= 0 ? 'E' : 'W'
-  return `${Math.abs(value).toFixed(5)}° ${hemisphere}`
-}
 const formatDegrees = (value: number, decimals: number) => `${value.toFixed(decimals)}°`
 const formatMeters = (value: number) => `${Math.round(value)} m`
 /** The engine can return 361° for runway 01; the panel shows 1°. */
@@ -71,13 +74,6 @@ const approaches = computed(() => metadata.value?.approaches ?? [])
 const selectedKey = computed(() => metadata.value?.selectedKey ?? null)
 const hasWorld = computed(() => metadata.value !== null)
 const airportId = computed(() => props.airport?.airportId ?? '')
-
-// Datum: the airport reference point. Displayed in the world-toggle row.
-const datumLabel = computed(() => {
-  const datum = metadata.value?.datum
-  if (!datum) return ''
-  return `${formatCoordinate(datum.lat, 'lat')} · ${formatCoordinate(datum.lon, 'lon')}`
-})
 
 const selectedApproach = computed(
   () => approaches.value.find((approach) => approach.key === selectedKey.value) ?? null,
@@ -146,6 +142,66 @@ const approachLine = computed(() => {
     tch: formatMeters(selected.tchM),
   }
 })
+
+// Course and glide slope are editable per runway end. They follow the engine
+// value until edited, then hold the draft until it is committed on blur/Enter.
+const courseDraft = ref<string | null>(null)
+const courseInput = computed({
+  get: () =>
+    courseDraft.value ??
+    (selectedApproach.value
+      ? normaliseDegrees(selectedApproach.value.courseTrueDeg).toFixed(1)
+      : ''),
+  set: (value: string) => {
+    courseDraft.value = draftText(value)
+  },
+})
+
+const glideslopeDraft = ref<string | null>(null)
+const glideslopeInput = computed({
+  get: () =>
+    glideslopeDraft.value ??
+    (selectedApproach.value ? selectedApproach.value.glideslopeDeg.toFixed(2) : ''),
+  set: (value: string) => {
+    glideslopeDraft.value = draftText(value)
+  },
+})
+
+const applyCourse = () => {
+  const approach = selectedApproach.value
+  const id = airportId.value
+  const text = courseDraft.value?.trim() ?? ''
+  const entered = Number(text)
+  if (!approach || !id || !text || !Number.isFinite(entered)) {
+    courseDraft.value = null
+    return
+  }
+  emit('set-approach-course', {
+    airportId: id,
+    runwayId: approach.endName,
+    courseTrueDeg: entered,
+  })
+  // The refreshed engine value becomes the display again.
+  courseDraft.value = null
+}
+
+const applyGlideslope = () => {
+  const approach = selectedApproach.value
+  const id = airportId.value
+  const text = glideslopeDraft.value?.trim() ?? ''
+  const entered = Number(text)
+  // Mirrors the engine: 0 < degrees < 90.
+  if (!approach || !id || !text || !Number.isFinite(entered) || entered <= 0 || entered >= 90) {
+    glideslopeDraft.value = null
+    return
+  }
+  emit('set-approach-glideslope', {
+    airportId: id,
+    runwayId: approach.endName,
+    glideslopeDeg: entered,
+  })
+  glideslopeDraft.value = null
+}
 
 const airportVisible = computed(() => props.airport?.airportVisible ?? false)
 
@@ -246,8 +302,11 @@ const targetKey = (distanceNm: number, track: PlacementTrack) => `${distanceNm}:
 const isSelected = (distanceNm: number, track: PlacementTrack) =>
   selectedTarget.value === targetKey(distanceNm, track)
 
-watch(selectedKey, () => {
+watch([selectedKey, airportId], () => {
   selectedTarget.value = null
+  // Switching approach always shows that end's effective values.
+  courseDraft.value = null
+  glideslopeDraft.value = null
 })
 
 // ---------------------------------------------------------------------------
@@ -461,7 +520,7 @@ const placeAtThreshold = () => {
 
 <template>
   <div class="flex w-full min-w-0 flex-col self-start">
-    <!-- World toggle + datum. The airport name is already in the panel status. -->
+    <!-- World toggle. The airport name is already in the panel status. -->
     <div class="flex h-5 min-w-0 items-center gap-1 px-1">
       <button
         type="button"
@@ -473,13 +532,6 @@ const placeAtThreshold = () => {
       >
         <span class="truncate">Airport World</span>
       </button>
-      <span
-        v-if="hasWorld && datumLabel"
-        class="min-w-0 flex-1 truncate text-right tabular-nums text-secondary/60"
-        :title="datumLabel"
-      >
-        {{ datumLabel }}
-      </span>
     </div>
 
     <!-- APPROACH CONFIGURATION: runway selection and placement are one workflow. -->
@@ -618,18 +670,54 @@ const placeAtThreshold = () => {
          Horizontal placement is schematic: every intercept and base turn is
          2 NM abeam the centreline. -->
     <div class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-1 px-1 pt-1">
-      <!-- Approach data: one muted line, full width. -->
+      <!-- Approach data: one editable line, full width. TCH stays a readout. -->
       <div
         class="col-span-2 grid h-5 min-w-0 grid-cols-3 items-center gap-2 text-[0.6rem] tabular-nums text-secondary"
-        :title="
-          selectedDetails.length
-            ? selectedDetails.map((detail) => `${detail.label}: ${detail.value}`).join(' · ')
-            : 'Select an approach'
-        "
       >
-        <span class="truncate">CRS {{ approachLine?.course ?? '—' }}</span>
-        <span class="truncate text-center">GS {{ approachLine?.glideslope ?? '—' }}</span>
-        <span class="truncate text-right">TCH {{ approachLine?.tch ?? '—' }}</span>
+        <label
+          class="flex min-w-0 items-center gap-1"
+          title="True approach course, in degrees. Rotates the drawn approach, its cues and the placement; the runway itself does not move."
+        >
+          <span class="shrink-0">CRS</span>
+          <input
+            v-model="courseInput"
+            type="number"
+            step="0.1"
+            inputmode="decimal"
+            :class="FIELD"
+            :disabled="!canPlace"
+            aria-label="Approach true course in degrees"
+            @change="applyCourse"
+            @keydown.enter.prevent="applyCourse"
+          />
+        </label>
+        <label
+          class="flex min-w-0 items-center justify-center gap-1"
+          title="Glide slope in degrees, greater than 0 and less than 90. Updates the drawn approach and the ILS glide slope."
+        >
+          <span class="shrink-0">GS</span>
+          <input
+            v-model="glideslopeInput"
+            type="number"
+            step="0.05"
+            inputmode="decimal"
+            :class="FIELD"
+            :disabled="!canPlace"
+            aria-label="Approach glide slope in degrees"
+            @change="applyGlideslope"
+            @keydown.enter.prevent="applyGlideslope"
+          />
+        </label>
+        <span
+          class="truncate text-right"
+          :title="
+            selectedDetails.length
+              ? selectedDetails.map((detail) => `${detail.label}: ${detail.value}`).join(' · ')
+              : 'Select an approach'
+          "
+        >
+          TCH {{ approachLine?.tch ?? '—' }}
+        </span>
       </div>
 
       <!-- 0 NM: the threshold. The strip is the button, the dot the point.
