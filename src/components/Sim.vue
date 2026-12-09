@@ -525,6 +525,10 @@
       :whiteboard-open="stageHas('whiteboard')"
       :classroom-status="classRoomComponentState ? 'Online' : 'Offline'"
       :attention="pilotAttention"
+      :lesson-title="hudLessonTitle"
+      :lesson-state="hudLessonState"
+      @run-lesson="runHudLesson"
+      @stop-lesson="stopHudLesson"
       @toggle-console="toggleConsolePanel"
       @toggle-plots="togglePlotsPanel"
       @toggle-airflow="toggleAirflowPanel"
@@ -572,6 +576,7 @@ import MarkDown from './MarkDown.vue'
 import SurfaceHost from './SurfaceHost.vue'
 import SurfacePortal from './SurfacePortal.vue'
 import MissionHUD from './MissionHUD.vue'
+import { useLessonRun } from '../useLessonRun'
 import AirportBody from './AirportBody.vue'
 import AirportSurface from './AirportSurface.vue'
 import { RemoteCallManager, RemoteCall, RemoteEvent } from '../RemoteCallManager'
@@ -1497,6 +1502,28 @@ const handleLessonReset = () => {
 const handleLessonError = (error: any) => {
   simFunctions.notifyUser('Editor Error', error, 5000)
   scriptComponentStatus.value = 'ERROR'
+}
+
+// The lower bar mirrors the lesson run state so the pilot can stop or replay a
+// lesson without reopening the Lessons panel. State lives in the shared run
+// store; the editor supplies the selected title for the next run.
+const lessonRun = useLessonRun()
+const hudLessonState = computed<'idle' | 'running' | 'completed' | 'stopped' | 'error'>(() => {
+  const status = lessonRun.status.value
+  return status === 'IDLE'
+    ? 'idle'
+    : (status.toLowerCase() as 'running' | 'completed' | 'stopped' | 'error')
+})
+const hudLessonTitle = computed(() => {
+  const run = lessonRun.current.value
+  if (lessonRun.status.value === 'RUNNING' && run) return run.title
+  return editorComponentRef.value?.lessonTitle || run?.title || ''
+})
+const runHudLesson = () => {
+  void editorComponentRef.value?.run()
+}
+const stopHudLesson = () => {
+  editorComponentRef.value?.reset()
 }
 
 const cockpitPfdGroup = computed(() => {

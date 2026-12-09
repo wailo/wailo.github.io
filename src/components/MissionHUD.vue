@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 type Attention = 'console' | 'plots' | 'instruments' | null
+type LessonState = 'idle' | 'running' | 'completed' | 'stopped' | 'error'
 
 const props = withDefaults(
   defineProps<{
@@ -20,6 +21,8 @@ const props = withDefaults(
     whiteboardOpen?: boolean
     classroomStatus?: string
     attention?: Attention
+    lessonTitle?: string
+    lessonState?: LessonState
   }>(),
   {
     messageTitle: '',
@@ -37,6 +40,8 @@ const props = withDefaults(
     whiteboardOpen: false,
     classroomStatus: 'Offline',
     attention: null,
+    lessonTitle: '',
+    lessonState: 'idle',
   },
 )
 
@@ -52,6 +57,8 @@ const emit = defineEmits<{
   (event: 'toggle-airflow'): void
   (event: 'toggle-whiteboard'): void
   (event: 'open-console'): void
+  (event: 'run-lesson'): void
+  (event: 'stop-lesson'): void
 }>()
 
 // The HUD shows a one-line preview of the latest console message. A message
@@ -106,6 +113,10 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   plots: 'PLOTS',
   instruments: 'INSTRUMENTS',
 }
+
+// The lesson cluster follows the run store: it stays visible after the run
+// ends so the pilot can replay it, and drops away when no lesson has started.
+const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 </script>
 
 <template>
@@ -114,6 +125,32 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
     :data-pending="pending ? 'true' : 'false'"
     :data-attention="attention ?? 'none'"
   >
+    <div class="mission-hud__lesson" :data-state="lessonState" v-if="lessonState !== 'idle'">
+      <span class="mission-hud__lesson-dot" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="mission-hud__button mission-hud__button--icon"
+        :disabled="lessonState === 'running'"
+        :title="`Run ${lessonLabel}`"
+        :aria-label="`Run ${lessonLabel}`"
+        @click.stop="emit('run-lesson')"
+      >
+        ▶
+      </button>
+      <button
+        type="button"
+        class="mission-hud__button mission-hud__button--icon"
+        :disabled="lessonState !== 'running'"
+        :title="`Stop ${lessonLabel}`"
+        :aria-label="`Stop ${lessonLabel}`"
+        @click.stop="emit('stop-lesson')"
+      >
+        ■
+      </button>
+      <span class="mission-hud__lesson-title" :title="lessonLabel">{{ lessonLabel }}</span>
+      <span class="mission-hud__lesson-sep" aria-hidden="true"></span>
+    </div>
+
     <div class="mission-hud__console">
       <!-- Full card while the console panel is closed; it is the only place the
            latest message is visible, so clicking it opens the transcript. -->
@@ -403,7 +440,58 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
   margin-left: auto;
 }
 
-.mission-hud__divider {
+.mission-hud__lesson {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 22rem;
+}
+
+.mission-hud__lesson-dot {
+  flex: none;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: rgb(var(--color-panelBorder));
+}
+
+.mission-hud__lesson[data-state='running'] .mission-hud__lesson-dot {
+  background: rgb(var(--color-simActiveButton));
+  box-shadow: 0 0 4px rgb(var(--color-simActiveButton) / 0.7);
+}
+
+.mission-hud__lesson[data-state='error'] .mission-hud__lesson-dot {
+  background: rgb(var(--color-panelActive));
+}
+
+.mission-hud__button--icon {
+  justify-content: center;
+  width: 1.5rem;
+  padding: 0;
+  font-size: 0.6rem;
+}
+
+.mission-hud__button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.mission-hud__button:disabled:hover {
+  border-color: rgb(var(--color-panelBorder));
+}
+
+.mission-hud__lesson-title {
+  max-width: 22ch;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mission-hud__divider,
+.mission-hud__lesson-sep {
   flex: none;
   width: 1px;
   height: 1.1rem;
@@ -469,6 +557,10 @@ const attentionLabel: Record<Exclude<Attention, null>, string> = {
 @media (max-width: 1120px) {
   .mission-hud {
     gap: 0.3rem;
+  }
+
+  .mission-hud__lesson-title {
+    display: none;
   }
 
   .mission-hud__actions {

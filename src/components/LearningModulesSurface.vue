@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import Panel from './Panel.vue'
 import Editor, { type ScriptStatus } from './Editor.vue'
 
@@ -43,10 +43,12 @@ const emit = defineEmits<{
 const editorRef = ref<EditorInstance | null>(null)
 
 const reset = () => editorRef.value?.reset()
+const run = () => editorRef.value?.run()
+const lessonTitle = computed(() => editorRef.value?.lessonTitle ?? '')
 const executeExternalCode = (...args: Parameters<EditorInstance['executeExternalCode']>) =>
   editorRef.value?.executeExternalCode(...args)
 
-defineExpose({ reset, executeExternalCode })
+defineExpose({ reset, executeExternalCode, run, lessonTitle })
 </script>
 
 <template>

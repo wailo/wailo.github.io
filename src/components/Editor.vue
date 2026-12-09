@@ -904,7 +904,12 @@ const executeExternalCode = (
   executeCode(lessonId ?? title, assignmentId)
 }
 
-defineExpose({ reset, executeExternalCode })
+defineExpose({
+  reset,
+  executeExternalCode,
+  run: () => runSelectedLesson(),
+  lessonTitle: ModuleTitle,
+})
 
 // Function to execute code in the context of the provided object
 const executeCode = async (lessonId?: string, assignmentId?: string): Promise<boolean> => {
