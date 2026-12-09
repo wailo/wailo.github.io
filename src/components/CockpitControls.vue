@@ -3,16 +3,76 @@
     ref="menuRoot"
     class="pointer-events-auto absolute left-1 top-1 z-30 font-mono text-[10px] text-secondary"
   >
-    <wButton
-      button-label="☰"
-      :button-state="open"
-      :button-click="() => (open = !open)"
-      class="h-5 w-7"
-      title="Cockpit controls"
-      aria-label="Cockpit controls"
-      aria-haspopup="true"
-      :aria-expanded="open"
-    />
+    <!-- Quick access stays beside the burger so the most-used switches do not
+         need the full menu. The dropdown below remains the complete catalog. -->
+    <div class="flex items-center gap-1" role="toolbar" aria-label="Quick access">
+      <wButton
+        button-label="☰"
+        :button-state="open"
+        :button-click="() => (open = !open)"
+        class="h-5 w-7"
+        title="Cockpit controls"
+        aria-label="Cockpit controls"
+        aria-haspopup="true"
+        :aria-expanded="open"
+      />
+
+      <span class="h-3 w-px bg-simElementBorder" aria-hidden="true"></span>
+
+      <wButton
+        button-label="AUDIO"
+        :button-icon="controlIcon(audioControl)"
+        button-icon-only
+        :button-state="audioControl.value"
+        :button-click="() => toggleControl(audioControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="2D MAP"
+        :button-icon="controlIcon(mapControl)"
+        button-icon-only
+        :button-state="mapControl.value"
+        :button-click="() => toggleControl(mapControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="3D WORLD"
+        :button-icon="controlIcon(visualsControl)"
+        button-icon-only
+        :button-state="visualsControl.value"
+        :button-click="() => toggleControl(visualsControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="AIRPORT"
+        :button-icon="controlIcon(airportControl)"
+        button-icon-only
+        :button-state="airportControl.value"
+        :button-click="() => toggleControl(airportControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="THEME"
+        :button-icon="themeControl.value ? 'moon' : 'sun'"
+        button-icon-only
+        :button-state="themeControl.value"
+        :button-click="() => toggleControl(themeControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="FULLSCREEN"
+        :button-icon="controlIcons[fullscreenControl.id]"
+        button-icon-only
+        :button-state="fullscreenControl.value"
+        :button-click="() => toggleControl(fullscreenControl)"
+        class="h-5 w-5"
+      />
+    </div>
 
     <div
       v-if="open"
@@ -78,12 +138,12 @@
             >{{ enabledCount(utilityControls) }}/{{ utilityControls.length }}</span
           >
         </div>
-        <div class="mt-0.5 grid grid-cols-4 gap-1">
+        <div class="mt-0.5 grid grid-cols-5 gap-1">
           <wButton
             v-for="control in utilityControls"
             :key="control.id"
             :button-label="control.label"
-            :button-icon="controlIcons[control.id]"
+            :button-icon="controlIcon(control)"
             button-icon-only
             :button-state="control.value"
             :button-click="() => toggleControl(control)"
@@ -134,7 +194,7 @@
             />
           </span>
         </div>
-        <div class="mt-0.5 grid grid-cols-4 gap-1">
+        <div class="mt-0.5 grid grid-cols-5 gap-1">
           <wButton
             v-for="control in pfdGroup.children"
             :key="control.id"
@@ -178,6 +238,22 @@ defineProps({
     type: Array as PropType<CockpitToggle[]>,
     required: true,
   },
+  audioControl: {
+    type: Object as PropType<CockpitToggle>,
+    required: true,
+  },
+  mapControl: {
+    type: Object as PropType<CockpitToggle>,
+    required: true,
+  },
+  visualsControl: {
+    type: Object as PropType<CockpitToggle>,
+    required: true,
+  },
+  airportControl: {
+    type: Object as PropType<CockpitToggle>,
+    required: true,
+  },
   themeControl: {
     type: Object as PropType<CockpitToggle>,
     required: true,
@@ -201,9 +277,13 @@ const controlIcons: Record<string, string> = {
   fullscreen: 'fullscreen',
   visual: 'globe',
   map: 'map',
+  airport: 'airport',
   motion: 'activity',
-  audio: 'volume',
 }
+
+// Audio has two states, so its icon is resolved from the control value.
+const controlIcon = (control: CockpitToggle) =>
+  control.id === 'audio' ? (control.value ? 'volume' : 'volume-off') : controlIcons[control.id]
 
 const allEnabled = (group: CockpitToggleGroup) => group.children.every((item) => item.value)
 const someEnabled = (group: CockpitToggleGroup) => group.children.some((item) => item.value)

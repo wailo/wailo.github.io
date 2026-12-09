@@ -107,6 +107,10 @@
                 :pfd-group="cockpitPfdGroup"
                 :six-group="cockpitSixGroup"
                 :utility-controls="cockpitUtilityControls"
+                :audio-control="cockpitAudioControl"
+                :map-control="cockpitMapControl"
+                :visuals-control="cockpitVisualsControl"
+                :airport-control="cockpitAirportControl"
                 :theme-control="cockpitThemeControl"
                 :fullscreen-control="cockpitFullscreenControl"
                 :layout-controls="cockpitLayoutControls"
@@ -1554,6 +1558,18 @@ const cockpitPfdGroup = computed(() => {
         value: model.pfd_flight_mode_annunciator_visible,
         setValue: (state: boolean) => model.set_pfd_flight_mode_annunciator_visible(state),
       },
+      {
+        id: 'pfd-fd',
+        label: 'FD',
+        value: model.pfd_flight_director_visible,
+        setValue: (state: boolean) => model.set_pfd_flight_director_visible(state),
+      },
+      {
+        id: 'pfd-loc',
+        label: 'LOC',
+        value: model.pfd_ILS_visible,
+        setValue: (state: boolean) => model.set_pfd_ILS_visible(state),
+      },
     ],
   }
 })
@@ -1609,34 +1625,56 @@ const cockpitSixGroup = computed(() => {
   }
 })
 
+const cockpitVisualsControl = computed(() => ({
+  id: 'visual',
+  label: '3D WORLD',
+  value: isVisuals.value,
+  setValue: (state: boolean) => simFunctions.setVisuals(state),
+}))
+
+const cockpitMapControl = computed(() => ({
+  id: 'map',
+  label: '2D MAP',
+  value: Boolean(openLayersMapRef.value?.showNavMap),
+  setValue: (state: boolean) => simFunctions.setMap(state),
+}))
+
+const cockpitAirportControl = computed(() => {
+  renderSignal.value
+  const model = FlightSimModule.simulation
+  return {
+    id: 'airport',
+    label: 'AIRPORT',
+    value: model.airport_visible,
+    setValue: (state: boolean) => model.set_airport_visible(state),
+  }
+})
+
+const cockpitAudioControl = computed(() => {
+  renderSignal.value
+  const model = FlightSimModule.simulation
+  return {
+    id: 'audio',
+    label: 'AUDIO',
+    value: model.audio,
+    setValue: (state: boolean) => model.set_audio(state),
+  }
+})
+
 const cockpitUtilityControls = computed(() => {
   renderSignal.value
   const model = FlightSimModule.simulation
   return [
-    {
-      id: 'visual',
-      label: '3D WORLD',
-      value: isVisuals.value,
-      setValue: (state: boolean) => simFunctions.setVisuals(state),
-    },
-    {
-      id: 'map',
-      label: '2D MAP',
-      value: Boolean(openLayersMapRef.value?.showNavMap),
-      setValue: (state: boolean) => simFunctions.setMap(state),
-    },
+    cockpitVisualsControl.value,
+    cockpitAirportControl.value,
+    cockpitMapControl.value,
     {
       id: 'motion',
       label: 'MOTION',
       value: model.motion_cues,
       setValue: (state: boolean) => model.set_motion_cues(state),
     },
-    {
-      id: 'audio',
-      label: 'AUDIO',
-      value: model.audio,
-      setValue: (state: boolean) => model.set_audio(state),
-    },
+    cockpitAudioControl.value,
   ]
 })
 

@@ -28,6 +28,13 @@
         <line x1="16" y1="6" x2="16" y2="22" />
       </g>
     </template>
+    <template v-else-if="name === 'airport'">
+      <!-- Runway in perspective with a dashed centreline. -->
+      <path d="M9 3h6l4 18H5L9 3z" />
+      <path d="M12 6v2" />
+      <path d="M12 10v2" />
+      <path d="M12 14v2.5" />
+    </template>
     <template v-else-if="name === 'activity'">
       <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
     </template>
@@ -35,6 +42,22 @@
       <path d="M13.5 4.5 8 9H3.5v6H8l5.5 4.5v-15Z" />
       <path d="M17 9a4.2 4.2 0 0 1 0 6" />
       <path d="M19.5 6.5a8 8 0 0 1 0 11" />
+    </template>
+    <template v-else-if="name === 'volume-off'">
+      <path d="M13.5 4.5 8 9H3.5v6H8l5.5 4.5v-15Z" />
+      <path d="m17 9 5 5" />
+      <path d="m22 9-5 5" />
+    </template>
+    <template v-else-if="name === 'sun'">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2" />
+      <path d="M12 20v2" />
+      <path d="m4.93 4.93 1.41 1.41" />
+      <path d="m17.66 17.66 1.41 1.41" />
+      <path d="M2 12h2" />
+      <path d="M20 12h2" />
+      <path d="m6.34 17.66-1.41 1.41" />
+      <path d="m19.07 4.93-1.41 1.41" />
     </template>
     <template v-else-if="name === 'power'">
       <path d="M12 2v10" />
@@ -63,8 +86,8 @@
 
 <script setup lang="ts">
 /**
- * Available names: 'moon' | 'fullscreen' | 'globe' | 'map' | 'activity' | 'volume' | 'power'
- *                 | 'rows' | 'chart' | 'trash' | 'reset'
+ * Available names: 'moon' | 'sun' | 'fullscreen' | 'globe' | 'map' | 'activity'
+ *                 | 'volume' | 'volume-off' | 'power' | 'rows' | 'chart' | 'trash' | 'reset'
  */
 defineProps({
   name: {
