@@ -71,8 +71,9 @@
             <div class="relative w-full h-full overflow-hidden">
               <!-- Background map -->
               <OpenLayersMap
-                v-if="sim_module_loaded && isVisuals"
+                v-if="sim_module_loaded && (isVisuals || isMapOpen)"
                 ref="openLayersMapRef"
+                :visible="isVisuals"
                 :lat="FlightSimModule.flightModel.latitude"
                 :lon="FlightSimModule.flightModel.longitude"
                 :alt-ft="mapAltitudeFt()"
@@ -91,7 +92,7 @@
                 <div
                   id="canvas-container"
                   ref="canvasContainerRef"
-                  :class="['h-full', openLayersMapRef?.showNavMap ? 'w-[65%]' : 'w-full']"
+                  :class="['h-full', isMapOpen ? 'w-[65%]' : 'w-full']"
                 >
                   <canvas
                     id="canvas"
@@ -1047,6 +1048,7 @@ const simFunctions = {
     markdownRef.value?.reset()
     openLayersMapRef.value?.reset()
     isVisuals.value = false
+    isMapOpen.value = false
     maximizedPanelId.value = null
     openStage.value = []
     pilotConsoleOpen.value = true
@@ -1100,9 +1102,14 @@ const simFunctions = {
     applyTheme(dark)
   },
   setMap: async function (state: boolean) {
-    if (state && !isVisuals.value) {
-      this.setVisuals(true)
-      await nextTick()
+    if (state) {
+      // The 2D map shares the map component with the 3D world. Mount it for the
+      // navigation overlay alone when the 3D world is off.
+      const needsMount = !openLayersMapRef.value
+      isMapOpen.value = true
+      if (needsMount) await nextTick()
+    } else {
+      isMapOpen.value = false
     }
     openLayersMapRef.value?.setMap(state)
   },
@@ -1253,6 +1260,9 @@ const fullscreenContainer = ref<HTMLElement | null>(null)
 const resizableLayoutRef = ref<InstanceType<typeof ResizableSimLayout> | null>(null)
 const isDarkMode = ref(true)
 const isVisuals = ref(false)
+// The 2D navigation map lives in the same component as the 3D world but is an
+// independent overlay: it can stay open while the 3D world is hidden.
+const isMapOpen = ref(false)
 const LAYOUT_STORAGE_KEY = 'sim-workspace-layout'
 const savedLayout = localStorage.getItem(LAYOUT_STORAGE_KEY)
 const initialLayout = Object.values(LayoutTypes).includes(savedLayout as LayoutTypes)
@@ -1662,7 +1672,7 @@ const cockpitVisualsControl = computed(() => ({
 const cockpitMapControl = computed(() => ({
   id: 'map',
   label: '2D MAP',
-  value: Boolean(openLayersMapRef.value?.showNavMap),
+  value: isMapOpen.value,
   setValue: (state: boolean) => simFunctions.setMap(state),
 }))
 
@@ -1782,9 +1792,9 @@ const layoutControls: ComputedRef<Record<string, SimulationProperties>> = comput
     id: 'toggle_map',
     type: 'boolean',
     label: 'Map',
-    setterFunc: () => simFunctions.setMap(!openLayersMapRef.value?.showNavMap),
+    setterFunc: () => simFunctions.setMap(!isMapOpen.value),
     get inputValue() {
-      return Boolean(openLayersMapRef.value?.showNavMap)
+      return isMapOpen.value
     },
     group: 'simulation',
   },

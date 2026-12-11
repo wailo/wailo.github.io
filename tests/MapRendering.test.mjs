@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import ts from 'typescript'
 import * as Cesium from 'cesium'
@@ -369,6 +370,49 @@ test('hidden tabs block rendering and resume from the latest target without repl
     Cesium.Cartesian3.fromDegrees(1.9, 53, 2000 * 0.3048),
   )
   assert.equal(f.cameraWrites.at(-1).heading, 0.5)
+})
+
+test('the hidden 3D layer stays invisible over OL-Cesium child visibility', () => {
+  const source = readFileSync(
+    new URL('../src/components/OpenLayersMap.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(source, /:class="\{ 'map-3d--hidden': !visible \}"/)
+  assert.match(source, /\.map-3d--hidden\s*\{[\s\S]*?opacity:\s*0/)
+})
+
+test('enabling the 2D overlay does not force the 3D world on', () => {
+  const sim = readFileSync(new URL('../src/components/Sim.vue', import.meta.url), 'utf8')
+  assert.match(sim, /v-if="sim_module_loaded && \(isVisuals \|\| isMapOpen\)"/)
+  const setMap = sim.slice(sim.indexOf('setMap: async function'), sim.indexOf('setTab: function'))
+  assert.ok(setMap.length > 0, 'the map command must exist')
+  assert.doesNotMatch(setMap, /setVisuals\(true\)/, 'the 2D overlay must open without the 3D world')
+})
+
+test('the 2D navigation overlay stays live while the 3D world is hidden', () => {
+  const f = mapFixture({ props: { visible: false } })
+  assert.equal(f.renderer.blocked, true, 'a hidden 3D world does not render')
+
+  f.setNavVisible(true)
+  const nav = f.maps[1]
+  assert.equal(nav.target, f.navHost, 'the nav overlay draws without the 3D scene')
+  f.telemetry({ lat: 52, lon: 1, heading: 1 })
+  assert.deepEqual(f.points[0].coordinates, [1, 52])
+  assert.equal(f.shapes[0].rotation, 1)
+
+  const requests = f.scene.requests
+  f.telemetry({ lat: 53, lon: 2, heading: 1.5 })
+  assert.deepEqual(f.points[0].coordinates, [2, 53])
+  assert.equal(f.scene.requests, requests, 'the hidden 3D scene stays on demand')
+
+  f.props.visible = true
+  f.resize()
+  assert.equal(f.renderer.blocked, false, 'showing the world resumes 3D rendering')
+  f.frame()
+  assert.deepEqual(
+    f.cameraWrites.at(-1).position,
+    Cesium.Cartesian3.fromDegrees(2, 53, 1000 * 0.3048),
+  )
 })
 
 test('zero-size, detached and offscreen map containers suspend the renderer', () => {

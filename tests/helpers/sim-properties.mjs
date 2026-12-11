@@ -103,6 +103,7 @@ export function simPropertiesFixture() {
     layout: ref('instructor'),
     isDarkMode: ref(false),
     isVisuals: ref(true),
+    isMapOpen: ref(false),
     openLayersMapRef: ref(null),
     dataDisplayRef: ref(null),
     simFunctions: {

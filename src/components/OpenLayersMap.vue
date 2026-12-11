@@ -4,7 +4,11 @@
          MAIN 3D
     ====================================================== -->
 
-    <div ref="map3dContainer" class="map-3d" />
+    <!-- Kept in the DOM while the 2D overlay is open, so the nav map can use the
+         same telemetry component without forcing the 3D world to render.
+         Hide with opacity, not visibility: OL-Cesium sets `visibility: visible`
+         on its own child container, which would override an inherited hidden. -->
+    <div ref="map3dContainer" class="map-3d" :class="{ 'map-3d--hidden': !visible }" />
     <div
       v-if="basemapError"
       class="absolute left-2 top-2 z-10 bg-black/80 p-2 text-xs text-white"
@@ -142,8 +146,10 @@ const props = withDefaults(
     headingDeg: number
     /** Map-only frame cap; does not affect the simulator or instrument update rates. */
     maxFrameRate?: number
+    /** The 3D world can be hidden while the 2D navigation overlay stays open. */
+    visible?: boolean
   }>(),
-  { maxFrameRate: 30 },
+  { maxFrameRate: 30, visible: true },
 )
 
 defineExpose({
@@ -274,7 +280,16 @@ function updateNavMap() {
 
 function syncNavMapVisibility() {
   if (disposed || !map2d) return
-  const active = mapRenderingActive && showNavMap.value && !!map2dContainer.value
+  // The 2D overlay is independent of the 3D render state: it keeps working
+  // while the 3D world is hidden, as long as the cockpit is on screen.
+  const active = !!(
+    !document.hidden &&
+    containerIntersecting &&
+    showNavMap.value &&
+    map2dContainer.value?.isConnected &&
+    map2dContainer.value.offsetWidth > 0 &&
+    map2dContainer.value.offsetHeight > 0
+  )
   if (active === navMapActive) return
 
   navMapActive = active
@@ -290,6 +305,7 @@ function syncNavMapVisibility() {
 }
 
 watch(showNavMap, syncNavMapVisibility, { flush: 'post' })
+watch(() => props.visible, syncMapVisibility, { flush: 'post' })
 
 function snapCameraToTarget() {
   Cesium.Cartesian3.clone(targetCamera.position, currentCamera.position)
@@ -302,6 +318,7 @@ function syncMapVisibility() {
   if (disposed || !ol3d || !cesiumScene) return
   const host = map3dContainer.value
   const active = !!(
+    props.visible &&
     !document.hidden &&
     containerIntersecting &&
     host?.isConnected &&
@@ -574,6 +591,8 @@ onMounted(() => {
   removeCameraUpdate = cesiumScene.preUpdate.addEventListener(() => animate(performance.now()))
   resizeObserver = new ResizeObserver(syncMapVisibility)
   resizeObserver.observe(map3dContainer.value)
+  // The nav overlay can open or resize while the 3D world is hidden.
+  resizeObserver.observe(map2dContainer.value)
   intersectionObserver = new IntersectionObserver(([entry]) => {
     if (disposed || !entry) return
     containerIntersecting = entry.isIntersecting
@@ -638,6 +657,13 @@ onUnmounted(() => {
   overflow: hidden;
   /* Keep white PFD symbology readable over the basemap. */
   filter: invert(100%) hue-rotate(180deg);
+}
+
+/* The 3D world is hidden while the 2D overlay is used alone. Keep the element
+   laid out (OL-Cesium needs a sized target) but out of sight and inert. */
+.map-3d--hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* =========================================================

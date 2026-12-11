@@ -190,7 +190,7 @@ test('UI-only changes keep catalogs stable while layout, theme, map and visual r
   catalog.layout.setterFunc('pilot')
   catalog.toggle_theme.setterFunc()
   catalog.toggle_visuals.setterFunc()
-  f.deps.openLayersMapRef.value = { showNavMap: true }
+  f.deps.isMapOpen.value = true
   assert.equal(layout.value, 'pilot')
   assert.equal(theme.value, true)
   assert.equal(map.value, true)
