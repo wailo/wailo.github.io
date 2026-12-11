@@ -54,7 +54,7 @@ test('every stage member has one shared panel slot', () => {
 test('the cockpit keeps full width with no stage panel, then halves', () => {
   assert.match(
     layout,
-    /props\.stageCount === 0 \? '100%' : '50%'/,
+    /layout === 'pilot' && props\.stageCount > 0 \? '50%' : '100%'/,
     'the cockpit pane must be full width only when the stage is empty',
   )
   assert.match(
@@ -66,6 +66,36 @@ test('the cockpit keeps full width with no stage panel, then halves', () => {
     layout,
     /props\.stageCount > 1[\s\S]*?: \{ width: '50%' \}/,
     'one stage panel must take half of the cockpit row',
+  )
+})
+
+test('layout switches keep the cockpit canvas mounted', () => {
+  assert.doesNotMatch(
+    layout,
+    /v-if="layout === 'pilot' && panel\.id === 'cockpit'"/,
+    'the cockpit branch must not depend on the active layout',
+  )
+  assert.match(
+    layout,
+    /v-if="panel\.id === 'cockpit'"/,
+    'the cockpit branch is selected by panel id only',
+  )
+
+  const cockpitBranch = layout.slice(
+    layout.indexOf(`v-if="panel.id === 'cockpit'"`),
+    layout.indexOf(`<slot v-else :name="panel.id"></slot>`),
+  )
+  const cockpitSlot = cockpitBranch.indexOf('<slot name="cockpit"></slot>')
+  const stageBranch = cockpitBranch.indexOf(`v-if="layout === 'pilot'"`)
+  assert.ok(cockpitSlot >= 0, 'the cockpit slot lives in the stable branch')
+  assert.ok(
+    stageBranch > cockpitSlot,
+    'the stage branch must sit beside the cockpit slot, not wrap it',
+  )
+  assert.match(
+    cockpitBranch,
+    /<slot name="stage"><\/slot>/,
+    'the stage slot stays in the same cockpit wrapper',
   )
 })
 

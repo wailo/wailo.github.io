@@ -45,29 +45,37 @@
                 'sim-panel-host-suppressed': panel.suppressed,
               }"
             >
-              <div
-                v-if="layout === 'pilot' && panel.id === 'cockpit'"
-                class="pilot-cockpit-row relative flex h-full w-full min-h-0 min-w-0"
-              >
-                <div
-                  class="pilot-cockpit-pane h-full min-h-0 min-w-0 overflow-hidden"
-                  :style="{ width: props.stageCount === 0 ? '100%' : '50%' }"
-                >
-                  <slot :name="panel.id"></slot>
+              <!--
+                The cockpit wrapper must not depend on the active layout. The
+                engine captures #canvas once when the wasm module starts, so
+                re-creating the cockpit subtree on a layout switch would leave
+                the simulator drawing into a detached canvas (black cockpit).
+              -->
+              <template v-if="panel.id === 'cockpit'">
+                <div class="pilot-cockpit-row relative flex h-full w-full min-h-0 min-w-0">
+                  <div
+                    class="pilot-cockpit-pane h-full min-h-0 min-w-0 overflow-hidden"
+                    :style="{
+                      width: layout === 'pilot' && props.stageCount > 0 ? '50%' : '100%',
+                    }"
+                  >
+                    <slot name="cockpit"></slot>
+                  </div>
+                  <div
+                    v-if="layout === 'pilot'"
+                    v-show="props.stageCount > 0"
+                    class="pilot-stage-pane h-full min-h-0 min-w-0 overflow-hidden"
+                    :class="{ 'border-l border-simElementBorder': props.stageCount === 1 }"
+                    :style="
+                      props.stageCount > 1
+                        ? { position: 'absolute', inset: '0', width: '100%', zIndex: 30 }
+                        : { width: '50%' }
+                    "
+                  >
+                    <slot name="stage"></slot>
+                  </div>
                 </div>
-                <div
-                  v-show="props.stageCount > 0"
-                  class="pilot-stage-pane h-full min-h-0 min-w-0 overflow-hidden"
-                  :class="{ 'border-l border-simElementBorder': props.stageCount === 1 }"
-                  :style="
-                    props.stageCount > 1
-                      ? { position: 'absolute', inset: '0', width: '100%', zIndex: 30 }
-                      : { width: '50%' }
-                  "
-                >
-                  <slot name="stage"></slot>
-                </div>
-              </div>
+              </template>
               <slot v-else :name="panel.id"></slot>
             </div>
           </Pane>
