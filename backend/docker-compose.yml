@@ -16,8 +16,7 @@ services:
       - "host.docker.internal:host-gateway" # This is required to route to ollama running in the host
 
   peerjs:
-    image: peerjs/peerjs-server
-    platform: linux/amd64
+    build: https://github.com/peers/peerjs-server.git
     ports:
       - '9000:9000'
     restart: unless-stopped
