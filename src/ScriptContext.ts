@@ -144,7 +144,7 @@ export interface ScriptContext<TProps extends ScriptSimProps = FlightModelSimPro
     (panelId: 'simulation', tabName: 'Simulation'): void
     (panelId: 'learning-modules', tabName: 'Learning-Modules'): void
     (panelId: 'autopilot', tabName: 'Autopilot'): void
-    (panelId: 'flight-model', tabName: 'Controls' | 'Joystick' | 'Reposition'): void
+    (panelId: 'flight-model', tabName: 'Controls' | 'Joystick' | 'Airport' | 'Reposition'): void
     (panelId: 'classroom', tabName: 'Classroom'): void
     (panelId: 'prompt', tabName: 'Console' | 'whiteboard'): void
   }
