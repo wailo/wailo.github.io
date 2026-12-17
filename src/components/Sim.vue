@@ -647,8 +647,39 @@ const focusCockpitCanvas = (event: MouseEvent) => {
 }
 let canvasResizeObserver: ResizeObserver | null = null
 let canvasResizeFrame: number | null = null
+let canvasResizeRetryFrame: number | null = null
 let observedCanvasWidth = 0
 let observedCanvasHeight = 0
+
+// The engine registers itself for browser `resize` events and its callback
+// issues GL calls (graphics::reshape → MotionCues::reshape → glViewport).
+// `Module.ctx` (the active WebGL context) only exists once the module has
+// created and made its context current. Delivering the synthetic event before
+// that — startup or after the window was torn down — makes `glViewport` read
+// from an undefined context, so wait for the context instead.
+const hasCanvasContext = () =>
+  Boolean((FlightSimModule as (ExtendedMainModule & { ctx?: unknown }) | undefined)?.ctx)
+
+// Emscripten registers its own resize handler a moment before it creates the
+// WebGL context. A native resize in that gap would reach the engine with no
+// context, so swallow resize events in the capture phase until the context
+// exists. The guard runs before the engine's bubble-phase listener.
+const suppressResizeWithoutCanvasContext = (event: Event) => {
+  if (!hasCanvasContext()) event.stopImmediatePropagation()
+}
+
+const dispatchCanvasResize = (attempts = 0) => {
+  if (!hasCanvasContext()) {
+    if (FlightSimModule && attempts < 120) {
+      canvasResizeRetryFrame = requestAnimationFrame(() => {
+        canvasResizeRetryFrame = null
+        dispatchCanvasResize(attempts + 1)
+      })
+    }
+    return
+  }
+  window.dispatchEvent(new Event('resize'))
+}
 
 const observeCanvasContainer = () => {
   canvasResizeObserver?.disconnect()
@@ -668,7 +699,7 @@ const observeCanvasContainer = () => {
       canvasResizeFrame = null
       // Emscripten owns the canvas drawing-buffer dimensions. Trigger its existing
       // browser-resize path after the containing panel has reached its new size.
-      window.dispatchEvent(new Event('resize'))
+      dispatchCanvasResize()
     })
   })
   canvasResizeObserver.observe(container)
@@ -983,7 +1014,7 @@ const handleClassroomExerciseStart = (exercise: ClassroomExerciseAssignment) => 
 const toggleFullscreen = async () => {
   if (!document.fullscreenElement) {
     await fullscreenContainer.value?.requestFullscreen()
-    window.dispatchEvent(new Event('resize'))
+    dispatchCanvasResize()
   } else {
     await document.exitFullscreen()
   }
@@ -1091,7 +1122,7 @@ const simFunctions = {
     // The delay is to ensure the DOM has updated before the resize event is dispatched
     clearTimeout(layoutResizeTimer)
     layoutResizeTimer = setTimeout(() => {
-      window.dispatchEvent(new Event('resize'))
+      dispatchCanvasResize()
     }, 20)
   },
   setVisuals: function (state: boolean) {
@@ -1421,7 +1452,7 @@ const applyPilotView = (view: PilotViewOptions) => {
     else if (open === false) closeStagePanel(panel)
   }
   if (view.attention !== undefined) setPilotAttention(view.attention)
-  void nextTick(() => window.dispatchEvent(new Event('resize')))
+  void nextTick(() => dispatchCanvasResize())
 }
 
 const togglePanelMaximize = (panelId: string) => {
@@ -1429,12 +1460,12 @@ const togglePanelMaximize = (panelId: string) => {
 }
 
 watch([pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen], () => {
-  void nextTick(() => window.dispatchEvent(new Event('resize')))
+  void nextTick(() => dispatchCanvasResize())
 })
 
 watch(
   () => openStage.value.join(','),
-  () => void nextTick(() => window.dispatchEvent(new Event('resize'))),
+  () => void nextTick(() => dispatchCanvasResize()),
 )
 
 // Initialize theme from localStorage
@@ -2065,6 +2096,7 @@ onBeforeMount(() => {
 })
 
 onMounted(async () => {
+  window.addEventListener('resize', suppressResizeWithoutCanvasContext, true)
   window.addEventListener('sim:request-panel-tab', handlePanelTabRequest)
   initializeModule({
     setStatus: updateLoadingStatus,
@@ -2289,7 +2321,9 @@ onUnmounted(() => {
   clearLicenceRetry()
   canvasResizeObserver?.disconnect()
   if (canvasResizeFrame !== null) cancelAnimationFrame(canvasResizeFrame)
+  if (canvasResizeRetryFrame !== null) cancelAnimationFrame(canvasResizeRetryFrame)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
+  window.removeEventListener('resize', suppressResizeWithoutCanvasContext, true)
   window.removeEventListener('sim:request-panel-tab', handlePanelTabRequest)
 })
 

@@ -27,6 +27,7 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
   const globalKeydown = () => {}
   const fullscreen = () => {}
   const panelTab = () => {}
+  const resizeGuard = () => {}
   const dispose = evaluate(
     `let simDisposed = false; let cleanupSimListeners;
     ${assignment.getText(source)};
@@ -40,6 +41,7 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
       handleGlobalKeydown: globalKeydown,
       onFullscreenChange: fullscreen,
       handlePanelTabRequest: panelTab,
+      suppressResizeWithoutCanvasContext: resizeGuard,
       stopStatusWatch: () => calls.push(['watcher']),
       simUpdateInterval: 1,
       layoutResizeTimer: 2,
@@ -48,6 +50,7 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
       clearLicenceWatchdog: () => calls.push(['licence']),
       clearLicenceRetry: () => calls.push(['licence-retry']),
       canvasResizeFrame: 3,
+      canvasResizeRetryFrame: 6,
       clearInterval: (id) => calls.push(['interval', id]),
       clearTimeout: (id) => calls.push(['timeout', id]),
       cancelAnimationFrame: (id) => calls.push(['frame', id]),
@@ -69,9 +72,30 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
     ['licence-retry'],
     ['observer'],
     ['frame', 3],
+    ['frame', 6],
     ['document', 'fullscreenchange', fullscreen],
+    ['window', 'resize', resizeGuard, true],
     ['window', 'sim:request-panel-tab', panelTab],
   ])
+})
+
+test('native resize events are suppressed until the wasm WebGL context exists', () => {
+  const source = componentScript('Sim')
+  const makeGuard = (module) =>
+    evaluate(
+      `let FlightSimModule = __module;
+      ${declarations(source, ['hasCanvasContext', 'suppressResizeWithoutCanvasContext'])}
+      return suppressResizeWithoutCanvasContext;`,
+      { __module: module },
+    )
+  const withoutContext = makeGuard(undefined)
+  const withContext = makeGuard({ ctx: {} })
+  const stopped = []
+  const event = { stopImmediatePropagation: () => stopped.push(true) }
+  withoutContext(event)
+  assert.deepEqual(stopped, [true])
+  withContext(event)
+  assert.deepEqual(stopped, [true])
 })
 
 test('flight keys keep working on focused controls but defer to typing and UI shortcuts', () => {
