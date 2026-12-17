@@ -9,8 +9,9 @@ const sim = read('components/Sim.vue')
 const icons = read('components/wIcon.vue')
 
 // The pilot needs the everyday switches without opening the full menu: sound,
-// 2D map, 3D world, airport world, theme and fullscreen sit beside the burger,
-// while the dropdown below still holds the complete catalog.
+// 2D map, 3D world, airport world, PFD and six-instrument masters, theme and
+// fullscreen sit beside the burger, while the dropdown below still holds the
+// complete catalog.
 test('quick access controls sit beside the burger and stay visible', () => {
   const toolbar = controls.indexOf('aria-label="Quick access"')
   assert.ok(toolbar >= 0, 'the quick access row must exist')
@@ -24,6 +25,8 @@ test('quick access controls sit beside the burger and stay visible', () => {
     'mapControl',
     'visualsControl',
     'airportControl',
+    'pfdGroup.master',
+    'sixGroup.master',
     'themeControl',
     'fullscreenControl',
   ])
@@ -35,6 +38,25 @@ test('quick access controls sit beside the burger and stay visible', () => {
       strip.indexOf('airportControl') < strip.indexOf('themeControl'),
     'the airport toggle sits beside the 3D world toggle',
   )
+})
+
+test('the quick strip toggles the PFD and six-instrument masters', () => {
+  const strip = controls.slice(
+    controls.indexOf('aria-label="Quick access"'),
+    controls.indexOf('v-if="open"'),
+  )
+
+  assert.match(strip, /button-label="PFD"[\s\S]*?pfdGroup\.master\.value/)
+  assert.match(strip, /toggleControl\(pfdGroup\.master\)/)
+  assert.match(strip, /button-label="SIX INSTRUMENTS"[\s\S]*?sixGroup\.master\.value/)
+  assert.match(strip, /toggleControl\(sixGroup\.master\)/)
+
+  // Both masters are icon-only in the strip: the PFD display glyph and the
+  // six-pack panel glyph carry the meaning without widening the toolbar.
+  assert.match(strip, /button-icon="pfd"\s+button-icon-only/)
+  assert.match(strip, /button-icon="six-instruments"\s+button-icon-only/)
+  assert.match(icons, /name === 'pfd'/)
+  assert.match(icons, /name === 'six-instruments'/)
 })
 
 test('quick access state drives the icon and the map toggles', () => {

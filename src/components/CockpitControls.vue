@@ -55,6 +55,26 @@
         class="h-5 w-5"
       />
 
+      <span class="h-3 w-px bg-simElementBorder" aria-hidden="true"></span>
+
+      <wButton
+        button-label="PFD"
+        button-icon="pfd"
+        button-icon-only
+        :button-state="pfdGroup.master.value"
+        :button-click="() => toggleControl(pfdGroup.master)"
+        class="h-5 w-5"
+      />
+
+      <wButton
+        button-label="SIX INSTRUMENTS"
+        button-icon="six-instruments"
+        button-icon-only
+        :button-state="sixGroup.master.value"
+        :button-click="() => toggleControl(sixGroup.master)"
+        class="h-5 w-5"
+      />
+
       <wButton
         button-label="THEME"
         :button-icon="themeControl.value ? 'moon' : 'sun'"

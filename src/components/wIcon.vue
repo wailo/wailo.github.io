@@ -63,6 +63,25 @@
       <path d="M12 2v10" />
       <path d="M18.36 6.64a9 9 0 1 1-12.72 0" />
     </template>
+    <template v-else-if="name === 'pfd'">
+      <!-- Primary flight display: pitch strips around a full horizon line. -->
+      <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="2.25" />
+      <line x1="9.75" y1="6.75" x2="14.25" y2="6.75" />
+      <line x1="8.25" y1="9.75" x2="15.75" y2="9.75" />
+      <line x1="2.25" y1="12.75" x2="21.75" y2="12.75" />
+      <line x1="8.25" y1="15.75" x2="15.75" y2="15.75" />
+      <line x1="9.75" y1="18.75" x2="14.25" y2="18.75" />
+    </template>
+    <template v-else-if="name === 'six-instruments'">
+      <!-- Six-pack panel: airspeed, attitude, altimeter over turn, heading, VSI. -->
+      <rect x="2.25" y="2.25" width="19.5" height="19.5" rx="2.25" />
+      <circle cx="6.375" cy="8.25" r="1.875" />
+      <circle cx="12" cy="8.25" r="1.875" />
+      <circle cx="17.625" cy="8.25" r="1.875" />
+      <circle cx="6.375" cy="15.75" r="1.875" />
+      <circle cx="12" cy="15.75" r="1.875" />
+      <circle cx="17.625" cy="15.75" r="1.875" />
+    </template>
     <template v-else-if="name === 'rows'">
       <path d="M4 7h16" />
       <path d="M4 12h16" />
@@ -86,8 +105,9 @@
 
 <script setup lang="ts">
 /**
- * Available names: 'moon' | 'sun' | 'fullscreen' | 'globe' | 'map' | 'activity'
- *                 | 'volume' | 'volume-off' | 'power' | 'rows' | 'chart' | 'trash' | 'reset'
+ * Available names: 'moon' | 'sun' | 'fullscreen' | 'globe' | 'map' | 'airport' | 'activity'
+ *                 | 'volume' | 'volume-off' | 'power' | 'pfd' | 'six-instruments' | 'rows'
+ *                 | 'chart' | 'trash' | 'reset'
  */
 defineProps({
   name: {
