@@ -23,6 +23,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   (event: 'maximize', panelId: string): void
+  (event: 'close'): void
   (event: 'joystick-input', changes: Partial<JoystickInput>): void
 }>()
 </script>
@@ -34,6 +35,17 @@ const emit = defineEmits<{
     :tab-status="{ Airport: props.airportStatus }"
     @header-dblclick="emit('maximize', props.panelId)"
   >
+    <template #header-actions>
+      <button
+        type="button"
+        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+        title="Close flight model"
+        aria-label="Close flight model"
+        @click.stop="emit('close')"
+      >
+        ×
+      </button>
+    </template>
     <template #Controls>
       <ControlsBody :groups="props.groups" />
     </template>

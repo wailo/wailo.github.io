@@ -88,7 +88,6 @@ defineExpose({
   >
     <template #header-actions>
       <button
-        v-if="props.variant === 'drawer'"
         type="button"
         class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
         title="Close classroom"

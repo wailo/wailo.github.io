@@ -47,6 +47,7 @@
       :pilot-console-open="pilotConsoleOpen"
       :pilot-plots-open="pilotPlotsOpen"
       :pilot-autopilot-open="pilotAutopilotOpen"
+      :closed-panels="instructorClosedPanels"
       :stage-count="openStage.length"
     >
       <template #cockpit>
@@ -233,6 +234,17 @@
         :hidden-tabs="isPilotMode ? ['Airflow'] : []"
         class="gap-1"
       >
+        <template #header-actions>
+          <button
+            type="button"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            title="Close flight data"
+            aria-label="Close flight data"
+            @click.stop="closePanel('realtime')"
+          >
+            ×
+          </button>
+        </template>
         <template #Flight-Data>
           <SimDataDisplay
             ref="dataDisplayRef"
@@ -277,6 +289,17 @@
         "
         :flash="FlightSimModule.simulation.simulation_pause"
       >
+        <template #header-actions>
+          <button
+            type="button"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            title="Close simulation"
+            aria-label="Close simulation"
+            @click.stop="closePanel('simulation')"
+          >
+            ×
+          </button>
+        </template>
         <template #Simulation>
           <div v-if="sim_module_loaded" class="w-full h-full grid grid-cols-3 gap-1">
             <template v-for="input in simulationPanelControls" :key="input.id">
@@ -343,6 +366,17 @@
         :status="FlightSimModule.flightModel.autopilot_master_switch ? 'Engaged' : 'Disengaged'"
         :active="FlightSimModule.flightModel.autopilot_master_switch"
       >
+        <template #header-actions>
+          <button
+            type="button"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            title="Close autopilot"
+            aria-label="Close autopilot"
+            @click.stop="closePanel('autopilot')"
+          >
+            ×
+          </button>
+        </template>
         <template #Autopilot>
           <div class="w-full h-full">
             <div class="col-span-1 grid grid-cols-4 gap-1">
@@ -390,6 +424,7 @@
         :groups="groupedSimProps"
         :joystick-props="joystickProps"
         @maximize="togglePanelMaximize"
+        @close="closePanel('flightmodel')"
         @joystick-input="handleJoystickInput"
       >
         <template #airport>
@@ -442,7 +477,7 @@
         @login="handleClassroomLogin"
         @logout="handleClassroomLogout"
         @maximize="togglePanelMaximize('classroom')"
-        @close="closeStagePanel('classroom')"
+        @close="closeSurfacePanel('classroom')"
         @api-data="handleClassroomApiData"
         @api-script="handleClassroomApiScript"
         @whiteboard="handleClassroomWhiteboard"
@@ -473,7 +508,7 @@
         @start="handleLessonStart"
         @reset="handleLessonReset"
         @error="handleLessonError"
-        @close="closeStagePanel('lessons')"
+        @close="closeSurfacePanel('lessons')"
       />
     </SurfacePortal>
 
@@ -490,6 +525,17 @@
         "
         :hidden-tabs="isPilotMode ? ['whiteboard'] : []"
       >
+        <template #header-actions>
+          <button
+            type="button"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            title="Close console"
+            aria-label="Close console"
+            @click.stop="closePanel('prompt')"
+          >
+            ×
+          </button>
+        </template>
         <template #Console>
           <MarkDown
             ref="markdownRef"
@@ -508,6 +554,32 @@
         </template>
       </Panel>
     </SurfacePortal>
+
+    <!-- Instructor layout: closed panels stay mounted; this strip restores them. -->
+    <div
+      v-if="sim_module_loaded && !isPilotMode && instructorClosedPanels.length > 0"
+      class="flex flex-none flex-wrap items-center gap-1.5 border border-panelBorder bg-panelHeaderBackground px-2 py-1 text-xs text-secondary"
+    >
+      <span class="uppercase tracking-wide">Closed panels</span>
+      <button
+        v-for="closedId in instructorClosedPanels"
+        :key="closedId"
+        type="button"
+        class="border border-simElementBorder px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
+        :title="`Show ${instructorPanelLabels[closedId] ?? closedId}`"
+        @click="reopenInstructorPanel(closedId)"
+      >
+        {{ instructorPanelLabels[closedId] ?? closedId }}
+      </button>
+      <button
+        type="button"
+        class="border border-simElementBorder px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
+        title="Show all closed panels"
+        @click="reopenAllInstructorPanels()"
+      >
+        Show all
+      </button>
+    </div>
 
     <MissionHUD
       v-if="sim_module_loaded && isPilotMode"
@@ -1085,6 +1157,7 @@ const simFunctions = {
     pilotConsoleOpen.value = true
     pilotPlotsOpen.value = true
     pilotAutopilotOpen.value = true
+    instructorClosedPanels.value = []
     clearPilotAttention()
     promptAttention.value = false
     if (promptAttentionTimer !== null) {
@@ -1333,6 +1406,54 @@ const toggleStagePanel = (panel: StagePanel) => {
 const pilotConsoleOpen = ref(true)
 const pilotPlotsOpen = ref(true)
 const pilotAutopilotOpen = ref(true)
+// Layout panels closed with their × button. Only the instructor layout uses
+// this list; the pilot layout toggles autopilot/console/plots through the
+// MissionHUD flags above, and each layout keeps its own close state.
+const instructorClosedPanels = ref<string[]>([])
+const instructorPanelLabels: Record<string, string> = {
+  autopilot: 'Autopilot',
+  prompt: 'Console',
+  realtime: 'Flight data',
+  simulation: 'Simulation',
+  flightmodel: 'Flight model',
+  classroom: 'Classroom',
+  learningmodules: 'Lessons',
+}
+const reopenInstructorPanel = (panelId: string) => {
+  instructorClosedPanels.value = instructorClosedPanels.value.filter((id) => id !== panelId)
+}
+const reopenAllInstructorPanels = () => {
+  instructorClosedPanels.value = []
+}
+const canonicalPanelId = (panelId: string) =>
+  panelId === 'flight-model'
+    ? 'flightmodel'
+    : panelId === 'learning-modules'
+      ? 'learningmodules'
+      : panelId
+// The × button on every closable layout panel funnels through here. The cockpit
+// is deliberately not closable. Closing collapses the pane; the surface stays
+// mounted, so reopening never loses panel state.
+const closePanel = (panelId: string) => {
+  panelId = canonicalPanelId(panelId)
+  if (panelId === 'cockpit') return
+  if (maximizedPanelId.value === panelId) maximizedPanelId.value = null
+  if (isPilotMode.value) {
+    if (panelId === 'autopilot') pilotAutopilotOpen.value = false
+    else if (panelId === 'prompt') pilotConsoleOpen.value = false
+    else if (panelId === 'realtime') pilotPlotsOpen.value = false
+    return
+  }
+  if (!instructorClosedPanels.value.includes(panelId)) {
+    instructorClosedPanels.value.push(panelId)
+  }
+}
+// Classroom and lessons are stage drawers in the pilot layout and layout
+// panels in the instructor layout; close them through the matching mechanism.
+const closeSurfacePanel = (surface: 'classroom' | 'lessons') => {
+  if (isPilotMode.value) closeStagePanel(surface)
+  else closePanel(surface === 'lessons' ? 'learningmodules' : 'classroom')
+}
 const pilotAttention = ref<PilotAttention | null>(null)
 const pilotAttentionPulse = ref(false)
 let pilotAttentionTimer: number | null = null
@@ -1456,7 +1577,8 @@ const applyPilotView = (view: PilotViewOptions) => {
 }
 
 const togglePanelMaximize = (panelId: string) => {
-  maximizedPanelId.value = maximizedPanelId.value === panelId ? null : panelId
+  const canonicalId = canonicalPanelId(panelId)
+  maximizedPanelId.value = maximizedPanelId.value === canonicalId ? null : canonicalId
 }
 
 watch([pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen], () => {

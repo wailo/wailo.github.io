@@ -114,6 +114,7 @@ const props = withDefaults(
     pilotPlotsOpen?: boolean
     pilotAutopilotOpen?: boolean
     stageCount?: number
+    closedPanels?: string[]
   }>(),
   {
     maximizedPanel: null,
@@ -121,6 +122,7 @@ const props = withDefaults(
     pilotPlotsOpen: true,
     pilotAutopilotOpen: true,
     stageCount: 0,
+    closedPanels: () => [],
   },
 )
 
@@ -199,6 +201,7 @@ const panelRevision = computed(() =>
     props.pilotConsoleOpen ? '1' : '0',
     props.pilotPlotsOpen ? '1' : '0',
     props.pilotAutopilotOpen ? '1' : '0',
+    props.closedPanels.join(','),
     props.maximizedPanel ?? '',
     layoutRevision.value,
   ].join(':'),
@@ -219,6 +222,9 @@ const isPanelVisible = (panelId: PanelId, preset: LayoutPreset) => {
         return false
     }
   }
+  // Instructor layout: a panel the user closed with its × stays collapsed.
+  // The cockpit is never closable, so it is exempt.
+  if (panelId !== 'cockpit' && props.closedPanels.includes(panelId)) return false
   return preset.panels[panelId] > 0
 }
 
