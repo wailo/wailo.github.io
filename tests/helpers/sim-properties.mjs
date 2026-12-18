@@ -72,6 +72,10 @@ export function simPropertiesFixture() {
     shallowRef,
     nextTick,
     trackSimulationValues,
+    // These tests exercise catalog rebuilds, not remote mirroring.
+    manager: undefined,
+    rawSimulationWorldGetter: undefined,
+    wrappedSimulationWorld: null,
     getFlightModelParameters: (...args) => {
       counts.aircraft++
       return metadata.getFlightModelParameters(...args)

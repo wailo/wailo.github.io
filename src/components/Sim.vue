@@ -1063,7 +1063,7 @@ const handleClassroomLogout = () => {
 }
 
 const handleClassroomApiData = (receivedApiCall: PeerApiData) => {
-  manager.handleIncomingMessage(receivedApiCall?.api)
+  manager?.handleIncomingMessage(receivedApiCall?.api)
 }
 
 const handleClassroomApiScript = (receivedScript: PeerScriptData) => {
@@ -2209,7 +2209,12 @@ let simUpdateInterval: ReturnType<typeof setInterval>
 let layoutResizeTimer: ReturnType<typeof setTimeout> | undefined
 let simDisposed = false
 let cleanupSimListeners = () => {}
-let manager: RemoteCallManager
+let manager: RemoteCallManager | undefined
+// `simulation.world` creates a fresh embind handle per access. Keep the raw
+// getter and publish the wrapped handle through the simulation instance so the
+// panel catalog and direct lesson/script access share the mirrored object.
+let rawSimulationWorldGetter: (() => ExtendedMainModule['simulation']['world']) | undefined
+let wrappedSimulationWorld: ExtendedMainModule['simulation']['world'] = null
 
 const handlePanelTabRequest = (event: Event) => {
   const detail = (event as CustomEvent<{ panelId: string; tabName: string }>).detail
@@ -2289,8 +2294,6 @@ onMounted(async () => {
       })
 
       GLFWModule.GLFW.requestFullscreen = toggleFullscreen // Replace with custom implementation
-
-      initFlightModelParams()
       observeCanvasContainer()
 
       // Emscripten registers its keyboard handlers on window. Detach them first,
@@ -2305,7 +2308,10 @@ onMounted(async () => {
       // Wrap keyboard handlers only after detaching Emscripten's original window listeners.
       // addEventListener/removeEventListener require the same function reference; wrapping first
       // leaves the original global handler active and causes Backspace/Tab to be prevented in inputs.
+      // The manager must exist before metadata is built so rebuildSimulationProperties()
+      // can wrap the world handle it captures.
       manager = createRemoteManager(FlightSimModule)
+      initFlightModelParams()
 
       const canvas = document.getElementById('canvas')
       canvas?.focus()
@@ -2487,7 +2493,17 @@ async function updateSim() {
 function rebuildSimulationProperties() {
   const module = FlightSimModule
   if (!module) return
-  const world = module.simulation.world
+  const world = rawSimulationWorldGetter
+    ? rawSimulationWorldGetter.call(module.simulation)
+    : module.simulation.world
+  // The world pointer is reallocated when the engine resets or changes airport;
+  // generated `fetchSimData` reports the new pointer through `airport_world_id`
+  // and calls back here. Wrap the fresh handle and make it the one every
+  // `simulation.world` access receives, so the panel catalog and direct script
+  // calls both mirror through the same object.
+  if (manager && world) manager.wrapObject('FlightSimModule.simulation.world', world, ['set'])
+  wrappedSimulationWorld = world
+  if (world) module.world = world
   simulationProperties.value = {
     // `getSimulationControlsParameters` spreads the embind handle, which has no
     // own properties, so bind the catalog to the simulation object itself.
@@ -2517,6 +2533,28 @@ function initFlightModelParams() {
 }
 
 function createRemoteManager(FlightSimModule: ExtendedMainModule) {
+  // Capture the generated `world` getter before shadowing it on the instance
+  // with a stable, wrapped handle for every caller.
+  const simulation = FlightSimModule.simulation
+  for (
+    let prototype = Object.getPrototypeOf(simulation);
+    prototype;
+    prototype = Object.getPrototypeOf(prototype)
+  ) {
+    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'world')
+    if (descriptor?.get) {
+      rawSimulationWorldGetter = descriptor.get
+      break
+    }
+  }
+  if (rawSimulationWorldGetter) {
+    Object.defineProperty(simulation, 'world', {
+      configurable: true,
+      enumerable: true,
+      get: () => wrappedSimulationWorld ?? rawSimulationWorldGetter?.call(simulation) ?? null,
+    })
+  }
+
   // todo, enable broadcast only if instructor
   // Rationale: student does not send data
   let remoteManager: RemoteCallManager
@@ -2554,6 +2592,17 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
     'reset',
   ])
   remoteManager.wrapObject('FlightSimModule.flightModel', FlightSimModule.flightModel, ['set'])
+
+  // `approachReposition` is a module-level embind function, not a method on
+  // `simulation`. Wrap a holder and publish its wrapped function back on the
+  // module so both the panel and direct script calls are mirrored.
+  const engineApproachReposition = FlightSimModule.approachReposition.bind(FlightSimModule)
+  const approachCalls = {
+    approachReposition: (...args: Parameters<ExtendedMainModule['approachReposition']>) =>
+      engineApproachReposition(...args),
+  }
+  remoteManager.wrapObject('FlightSimModule.approach', approachCalls, ['approachReposition'])
+  FlightSimModule.approachReposition = approachCalls.approachReposition
 
   if (dataDisplayRef && dataDisplayRef.value) {
     remoteManager.wrapObject('dataDisplayRef.value', dataDisplayRef.value, [

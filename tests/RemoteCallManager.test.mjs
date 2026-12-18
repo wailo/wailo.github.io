@@ -143,3 +143,73 @@ test('mirrors WASM keydown and keyup without echoing received events', () => {
   )
   assert.equal(echoes.length, 0, 'received keyboard events must not be broadcast back')
 })
+
+test('mirrors airport world layer setters through the world handle', () => {
+  const outbound = []
+  const echoes = []
+  const makeWorldPeer = (send) => {
+    const world = {
+      lights: true,
+      set_lights_visible(value) {
+        this.lights = value
+      },
+    }
+    const manager = new RemoteCallManager(send)
+    manager.wrapObject('FlightSimModule.simulation.world', world, ['set'])
+    return { manager, world }
+  }
+  const instructor = makeWorldPeer((call) => outbound.push(call))
+  const student = makeWorldPeer((call) => echoes.push(call))
+
+  instructor.world.set_lights_visible(false)
+
+  assert.deepEqual(
+    outbound.map((call) => call.path),
+    [['FlightSimModule.simulation.world', 'set_lights_visible']],
+  )
+  assert.deepEqual(outbound[0].args, [false])
+
+  outbound.forEach((call) => student.manager.handleIncomingMessage(JSON.stringify(call)))
+
+  assert.equal(student.world.lights, false)
+  assert.equal(echoes.length, 0, 'received world calls must not be broadcast back')
+})
+
+test('mirrors approach reposition through the wrapped module function', async () => {
+  const outbound = []
+  const echoes = []
+  const makeApproachPeer = (send) => {
+    const repositioned = []
+    const module = {
+      async approachReposition(...args) {
+        repositioned.push(args)
+        return true
+      },
+    }
+    const engine = module.approachReposition.bind(module)
+    const calls = {
+      approachReposition: (...args) => engine(...args),
+    }
+    const manager = new RemoteCallManager(send)
+    manager.wrapObject('FlightSimModule.approach', calls, ['approachReposition'])
+    module.approachReposition = calls.approachReposition
+    return { manager, module, repositioned }
+  }
+  const instructor = makeApproachPeer((call) => outbound.push(call))
+  const student = makeApproachPeer((call) => echoes.push(call))
+  const args = [2, 15, 5, 0, 0, 500, 140]
+
+  // Direct script/module access must use the same wrapped holder, not double-send.
+  assert.equal(await instructor.module.approachReposition(...args), true)
+
+  assert.deepEqual(
+    outbound.map((call) => call.path),
+    [['FlightSimModule.approach', 'approachReposition']],
+  )
+  assert.deepEqual(outbound[0].args, args)
+
+  outbound.forEach((call) => student.manager.handleIncomingMessage(JSON.stringify(call)))
+
+  assert.deepEqual(student.repositioned, [args])
+  assert.equal(echoes.length, 0, 'received reposition calls must not be broadcast back')
+})
