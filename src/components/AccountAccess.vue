@@ -216,7 +216,7 @@ onUnmounted(() => {
           >●</span
         >
         <span class="opacity-70">Signed in as</span>
-        <strong class="min-w-0 truncate" :class="compact ? 'text-secondary' : 'text-white'">
+        <strong class="min-w-0 truncate text-secondary">
           {{ userInfo?.name || 'Account user' }}
         </strong>
       </div>
@@ -244,7 +244,7 @@ onUnmounted(() => {
 
     <form v-else-if="flow === 'create'" class="grid gap-3" @submit.prevent="generateNumber">
       <div v-if="!compact && showHeadings">
-        <h2 class="text-lg font-semibold text-white">Create an account</h2>
+        <h2 class="text-lg font-semibold text-secondary">Create an account</h2>
       </div>
       <label class="grid gap-1">
         <span class="text-xs font-medium uppercase tracking-wider opacity-70">Your name</span>
@@ -276,8 +276,8 @@ onUnmounted(() => {
           Your account number
         </div>
         <div
-          class="mt-2 flex justify-center font-mono font-semibold tracking-wider"
-          :class="[compact ? 'text-secondary' : 'text-white', compact ? 'text-base' : 'text-xl']"
+          class="mt-2 flex justify-center font-mono font-semibold tracking-wider text-secondary"
+          :class="compact ? 'text-base' : 'text-xl'"
           aria-live="polite"
           aria-label="Generated 16-digit account number"
         >
@@ -310,7 +310,7 @@ onUnmounted(() => {
 
     <form v-else-if="flow === 'signin'" class="grid gap-3" @submit.prevent="signIn">
       <div v-if="!compact && showHeadings">
-        <h2 class="text-lg font-semibold text-white">Sign in</h2>
+        <h2 class="text-lg font-semibold text-secondary">Sign in</h2>
       </div>
       <label class="grid gap-1">
         <span class="text-xs font-medium uppercase tracking-wider opacity-70">Account number</span>
@@ -344,13 +344,13 @@ onUnmounted(() => {
 .account-input {
   width: 100%;
   min-width: 0;
-  border: 1px solid rgb(107 114 128);
+  border: 1px solid rgb(var(--color-simElementBorder));
   border-radius: 0.5rem;
-  background: rgb(17 24 39 / 0.7);
+  background: rgb(var(--color-simInputBackground));
   padding: 0.625rem 0.75rem;
-  color: inherit;
+  color: rgb(var(--color-secondary));
   outline: none;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
   transition:
     border-color 150ms,
     background-color 150ms,
@@ -358,20 +358,21 @@ onUnmounted(() => {
 }
 
 .account-input:focus {
-  border-color: rgb(239 68 68);
-  background: rgb(17 24 39 / 0.95);
+  border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-simInputBackground));
   box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.35),
-    0 0 0 3px rgb(239 68 68 / 0.14);
+    inset 0 1px 2px rgb(0 0 0 / 0.2),
+    0 0 0 3px rgb(var(--color-panelActive) / 0.2);
 }
 
 .account-button {
   width: 100%;
-  border: 1px solid rgb(107 114 128);
+  border: 1px solid rgb(var(--color-simElementBorder));
   min-height: 2.75rem;
   border-radius: 0.5rem;
   padding: 0.625rem 1rem;
   cursor: pointer;
+  color: rgb(var(--color-secondary));
   font-weight: 600;
   text-align: center;
   transition:
@@ -382,7 +383,7 @@ onUnmounted(() => {
 
 .account-button:focus-visible,
 .account-link:focus-visible {
-  outline: 1px solid rgb(239 68 68);
+  outline: 1px solid rgb(var(--color-panelActive));
   outline-offset: 2px;
 }
 
@@ -392,34 +393,34 @@ onUnmounted(() => {
 }
 
 .account-button-primary:not(:disabled) {
-  border-color: rgb(239 68 68);
-  background: rgb(239 68 68);
+  border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-panelActive));
   color: white;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.22);
 }
 
 .account-button-primary:not(:disabled):hover {
-  background: rgb(185 28 28);
-  border-color: rgb(185 28 28);
-}
-
-.account-button-secondary:not(:disabled):hover {
-  border-color: white;
-  color: white;
+  background: rgb(var(--color-panelActive) / 0.85);
+  border-color: rgb(var(--color-panelActive) / 0.85);
 }
 
 .account-button-secondary:not(:disabled) {
-  background: rgb(55 65 81 / 0.65);
+  background: rgb(var(--color-panelHeaderBackground));
+}
+
+.account-button-secondary:not(:disabled):hover {
+  border-color: rgb(var(--color-secondary));
 }
 
 .account-link {
   justify-self: center;
-  color: rgb(156 163 175);
+  color: rgb(var(--color-secondary));
+  opacity: 0.7;
   text-align: center;
 }
 
 .account-link:hover {
-  color: white;
+  opacity: 1;
 }
 
 .account-access--compact > div,

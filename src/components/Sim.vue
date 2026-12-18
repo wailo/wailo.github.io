@@ -1387,7 +1387,11 @@ type StagePanel =
   | 'airflow'
   | 'whiteboard'
 const STAGE_CAPACITY = 2
-const openStage = ref<StagePanel[]>([])
+// A signed-out pilot session starts with the classroom drawer open, so the
+// account controls (create account / sign in) are visible without hunting for
+// the HUD. The simulator itself still loads normally and remains usable as a
+// guest.
+const openStage = ref<StagePanel[]>(pb.authStore.isValid ? [] : ['classroom'])
 const stageHas = (panel: StagePanel) => openStage.value.includes(panel)
 const openStagePanel = (panel: StagePanel) => {
   if (stageHas(panel)) return

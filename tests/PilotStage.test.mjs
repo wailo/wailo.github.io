@@ -109,6 +109,14 @@ test('the HUD separates the deck and stage clusters with a vertical divider', ()
   assert.doesNotMatch(hud, /stageCount|stageCapacity/, 'no stage occupancy counter')
 })
 
+test('a signed-out pilot session starts with the classroom drawer open', () => {
+  assert.match(
+    sim,
+    /const openStage = ref<StagePanel\[\]>\(pb\.authStore\.isValid \? \[\] : \['classroom'\]\)/,
+    'the sign-in drawer must open by itself for guests, and stay closed for signed-in users',
+  )
+})
+
 test('setTab opens stage panels instead of tabs for overlay surfaces', () => {
   assert.match(sim, /tabName === 'Airflow'\)\s*\{\s*openStagePanel\('airflow'\)/)
   assert.match(sim, /tabName === 'whiteboard'\)\s*\{\s*openStagePanel\('whiteboard'\)/)
