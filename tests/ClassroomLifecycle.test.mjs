@@ -74,6 +74,7 @@ function fixture() {
     sendEnvelopeToConnection() {},
     window: { removeEventListener() {} },
     document: { removeEventListener() {} },
+    lessonRepository: { dispose() {} },
     dismissPeerDetailsOnOutsideClick() {},
     clearFocusedPeerOnOutsideClick() {},
     recordFocusInteraction() {},

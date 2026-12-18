@@ -8,8 +8,48 @@ import Fuse from 'fuse.js'
 import * as peerPresentation from '../src/ClassroomPeer.ts'
 import { nextClassroomFocus } from '../src/ClassroomFocus.ts'
 import { componentScript, declarations, evaluate } from './helpers/vue-script.mjs'
+import { moduleTree } from '../src/components/data/EASAModules.ts'
 
 const classroom = componentScript('ClassRoom')
+
+test('lesson picker includes saved account lessons with stable record identity', () => {
+  const savedLessons = Vue.ref([
+    {
+      id: 'record-1',
+      owner: 'instructor',
+      title: 'My custom approach',
+      objectives: 'Fly the localizer',
+      category: '',
+      revision: 1,
+      updated: '2026-12-18 10:00:00',
+    },
+  ])
+  const deps = {
+    computed: Vue.computed,
+    ref: Vue.ref,
+    moduleTree,
+    savedLessons,
+    exerciseId: Vue.ref('saved:record-1'),
+  }
+  const api = evaluate(
+    `${declarations(classroom, ['exerciseModules', 'selectedExercise'])}
+     return { exerciseModules, selectedExercise }`,
+    deps,
+  )
+  const custom = api.exerciseModules.value.find((entry) => entry.id === 'saved:record-1')
+  assert.ok(custom, 'saved account lesson is offered by the assignment picker')
+  assert.equal(custom.recordId, 'record-1')
+  assert.equal(custom.name, 'My custom approach')
+  assert.equal(custom.category, 'Custom lessons')
+  assert.equal(custom.path, '')
+  assert.equal(api.selectedExercise()?.recordId, 'record-1')
+  assert.ok(api.exerciseModules.value.some((entry) => entry.path === '/LearningModules/demo.ts'))
+})
+
+test('assignment loads custom lesson source by record id and uses the stable lesson id', () => {
+  assert.match(classroom.text, /lessonRepository\.load\(lesson\.recordId\)/)
+  assert.match(classroom.text, /exercise\.id,\s*minutes \* 60_000/)
+})
 const sfc = (name) =>
   parse(readFileSync(new URL(`../src/components/${name}.vue`, import.meta.url), 'utf8')).descriptor
 

@@ -7,6 +7,12 @@ export interface InstructorActionResult {
   status: 'sent' | 'skipped' | 'failed'
   reason?: string
 }
+export interface InstructorLesson {
+  id?: string
+  recordId?: string
+  name: string
+  path: string
+}
 export interface InstructorAssignment {
   id: string
   lessonId?: string
@@ -23,8 +29,8 @@ interface Dependencies {
   canAct: () => boolean
   session: () => unknown
   peer: (id: string) => PeerState | undefined
-  lesson: (id: string) => { id?: string; name: string; path: string } | undefined
-  loadSource: (path: string) => Promise<string>
+  lesson: (id: string) => InstructorLesson | undefined
+  loadSource: (lesson: InstructorLesson) => Promise<string>
   send: (
     id: string,
     type: 'announcement' | 'exercise' | 'exercise-control',
@@ -121,7 +127,7 @@ export function createInstructorActions(deps: Dependencies) {
       )
       let source: string
       try {
-        source = await deps.loadSource(lesson.path)
+        source = await deps.loadSource(lesson)
       } catch (error) {
         return pending.map(({ peerId }) =>
           initial.get(peerId)

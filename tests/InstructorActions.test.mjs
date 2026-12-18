@@ -105,6 +105,42 @@ test('assignment sends source and updates only peers successfully sent to', asyn
   assert.equal(state.peers.get('b').assignment.id, 'two')
 })
 
+test('saved account lessons load source through their record id and send the stable lesson id', async () => {
+  const source = {}
+  const state = {
+    loads: [],
+    sends: [],
+    peers: new Map([['a', { connection: {}, open: true }]]),
+  }
+  const actions = createInstructorActions({
+    canAct: () => true,
+    session: () => source,
+    peer: (id) => state.peers.get(id),
+    lesson: (id) =>
+      id === 'saved:record-1'
+        ? { id: 'saved:record-1', recordId: 'record-1', name: 'Custom', path: '' }
+        : undefined,
+    loadSource: async (lesson) => {
+      state.loads.push(lesson)
+      return 'custom source'
+    },
+    send: (...args) => {
+      state.sends.push(args)
+      return true
+    },
+    assigned: (id, assignment) => {
+      state.peers.get(id).assignment = { id: assignment.id, status: 'assigned' }
+    },
+  })
+  const result = await actions.assign([{ peerId: 'a', assignmentId: null }], 'saved:record-1', 60000)
+  assert.equal(result[0].status, 'sent')
+  assert.deepEqual(state.loads, [
+    { id: 'saved:record-1', recordId: 'record-1', name: 'Custom', path: '' },
+  ])
+  assert.equal(state.sends[0][2].source, 'custom source')
+  assert.equal(state.sends[0][2].lessonId, 'saved:record-1')
+})
+
 test('assignment rechecks authority, session, connection, and assignment after loading', async () => {
   for (const change of [
     (s) => {

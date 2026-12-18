@@ -570,7 +570,7 @@
       <div class="max-h-[50vh] overflow-auto py-1 font-panelFont">
         <button
           v-for="(exercise, index) in exerciseResults"
-          :key="exercise.path"
+          :key="exercise.id"
           class="flex w-full gap-2 px-2 py-1 text-left"
           :class="
             index === exerciseResultIndex
@@ -650,6 +650,8 @@ import { compactStatus, compactExerciseStatus, type ClassroomPeer } from '../Cla
 import * as PeerJS from 'peerjs'
 import { DataConnection } from 'peerjs'
 import { moduleTree, type ModuleEntry } from './data/EASAModules'
+import { pb } from '../Pocketbase/pocketbase'
+import { createLessonRepository } from '../LessonRepository'
 // import vueQr from "vue-qr/src/packages/vue-qr.vue";
 
 // Define the event emitter
@@ -752,15 +754,30 @@ const announcement = ref('')
 const announcementInputRef = ref<HTMLInputElement | null>(null)
 const messageComposerOpen = ref(false)
 const messageTargetIds = ref<string[]>([])
-const exercisePath = ref('')
+const exerciseId = ref('')
 const exerciseMinutes = ref(30)
 const studentHandState = ref<ClassroomHandState>('idle')
 const currentAssignment = ref<
   (ClassroomExerciseAssignment & { status: ClassroomExerciseStatus }) | null
 >(null)
-const exerciseModules = Object.entries(moduleTree).flatMap(([category, entries]) =>
-  entries.map((entry) => ({ ...entry, category })),
-)
+// Custom lessons are private account lessons stored in PocketBase. The
+// assignment picker lists their metadata alongside the bundled examples and
+// loads the source only when the instructor assigns one.
+const lessonRepository = createLessonRepository(pb)
+const { lessons: savedLessons, refresh: refreshSavedLessons } = lessonRepository
+const exerciseModules = computed(() => [
+  ...Object.entries(moduleTree).flatMap(([category, entries]) =>
+    entries.map((entry) => ({ ...entry, category })),
+  ),
+  ...savedLessons.value.map((record) => ({
+    id: `saved:${record.id}`,
+    recordId: record.id,
+    name: record.title,
+    path: '',
+    description: record.objectives,
+    category: record.category || 'Custom lessons',
+  })),
+])
 const sessionStartedAt = ref(Date.now())
 const sessionEvents = ref<
   Array<{ timestamp: number; type: string; target: string; detail: string }>
@@ -831,8 +848,8 @@ const visibleParticipantRows = computed(() =>
   filteredParticipants.value.map((participant, rosterIndex) => ({ ...participant, rosterIndex })),
 )
 const exerciseResults = computed(() => {
-  if (!exerciseQuery.value.trim()) return exerciseModules
-  return new Fuse(exerciseModules, { threshold: 0.35, keys: ['name', 'category'] })
+  if (!exerciseQuery.value.trim()) return exerciseModules.value
+  return new Fuse(exerciseModules.value, { threshold: 0.35, keys: ['name', 'category'] })
     .search(exerciseQuery.value)
     .map((result) => result.item)
 })
@@ -940,6 +957,7 @@ onMounted(() => {
 onUnmounted(() => {
   classroomDisposed = true
   disconnect()
+  lessonRepository.dispose()
   window.removeEventListener('beforeunload', disconnect)
   document.removeEventListener('pointerdown', dismissPeerDetailsOnOutsideClick)
   document.removeEventListener('pointerdown', clearFocusedPeerOnOutsideClick)
@@ -1614,6 +1632,7 @@ const openExercisePalette = (peerId?: string, targetIds?: string[]) => {
   exercisePaletteOpen.value = true
   exerciseQuery.value = ''
   exerciseResultIndex.value = 0
+  void refreshSavedLessons()
   nextTick(() => exerciseSearchRef.value?.focus())
 }
 
@@ -1632,7 +1651,7 @@ const cancelExercisePalette = () => {
 const chooseExercise = async (exercise: ModuleEntry) => {
   const targets = [...exercisePaletteTargetIds.value]
   const peerId = exercisePalettePeerId.value
-  exercisePath.value = exercise.path
+  exerciseId.value = exercise.id
   closeExercisePalette()
   exercisePaletteTargetIds.value = []
   exercisePalettePeerId.value = ''
@@ -1812,7 +1831,7 @@ const openMessageComposer = (peerId?: string) => {
 }
 
 const selectedExercise = (): ModuleEntry | undefined =>
-  exerciseModules.find((entry) => entry.path === exercisePath.value)
+  exerciseModules.value.find((entry) => entry.id === exerciseId.value)
 
 const instructorActions = createInstructorActions({
   canAct: () => isInstructor.value && isOnline.value,
@@ -1823,9 +1842,13 @@ const instructorActions = createInstructorActions({
       ? { connection: peer.conn, open: peer.conn.open, assignment: peer.exercise }
       : undefined
   },
-  lesson: (id) => exerciseModules.find((lesson) => lesson.path === id),
-  loadSource: async (path) => {
-    const response = await fetch(path)
+  lesson: (id) => exerciseModules.value.find((lesson) => lesson.id === id),
+  loadSource: async (lesson) => {
+    if (lesson.recordId) {
+      const record = await lessonRepository.load(lesson.recordId)
+      return record.source
+    }
+    const response = await fetch(lesson.path)
     if (!response.ok) throw new Error(`${response.status} ${response.statusText}`)
     return response.text()
   },
@@ -2041,7 +2064,7 @@ const assignExercise = async (targets: string[], detailsTargetPeerId = '') => {
   const previousElement = document.activeElement
   const results = await instructorActions.assign(
     instructorTargets(targets),
-    exercise.path,
+    exercise.id,
     minutes * 60_000,
   )
   const sent = reportActionResults('exercise', `${exercise.name} (${minutes} min)`, results)
