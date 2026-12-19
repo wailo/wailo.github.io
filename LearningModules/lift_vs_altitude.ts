@@ -13,6 +13,7 @@ export async function main(context: ScriptContext) {
   // const checkPoint = context.checkPoint;
 
   resetPanels()
+  simControls.simulation.set_flight_model_b747()
   simControls.simulation.set_simulation_pause(true)
   await waitFor(1000)
 
