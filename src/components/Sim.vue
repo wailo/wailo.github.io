@@ -405,6 +405,7 @@
         v-if="isPilotMode && sim_module_loaded"
         :airport="airportView"
         :layers="airportLayers"
+        :aircraft-type="activeAircraftType"
         @select-approach="selectAirportApproach"
         @reposition-approach="repositionApproach"
         @set-approach-course="setApproachCourse"
@@ -431,6 +432,7 @@
           <AirportBody
             :airport="airportView"
             :layers="airportLayers"
+            :aircraft-type="activeAircraftType"
             @select-approach="selectAirportApproach"
             @reposition-approach="repositionApproach"
             @set-approach-course="setApproachCourse"
@@ -2029,7 +2031,7 @@ const selectAirportApproach = (runwayIndex: number, endIndex: number) => {
  * the panel only names the airport and runway end and passes the diagram's
  * distance and lateral offset, the two offset fields and the target speed.
  */
-const repositionApproach = (request: ApproachRepositionRequest) => {
+const repositionApproach = async (request: ApproachRepositionRequest) => {
   const module = FlightSimModule
   if (!module) return
 
@@ -2039,7 +2041,7 @@ const repositionApproach = (request: ApproachRepositionRequest) => {
   const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
   if (airport === null || runway === null) return
 
-  module.approachReposition(
+  const repositioned = await module.approachReposition(
     airport,
     runway,
     request.distanceNm,
@@ -2049,6 +2051,7 @@ const repositionApproach = (request: ApproachRepositionRequest) => {
     request.targetSpeedKt,
   )
   refreshAirportView()
+  return repositioned
 }
 
 // Approach overrides mutate the engine layout, so the cached metadata has to be

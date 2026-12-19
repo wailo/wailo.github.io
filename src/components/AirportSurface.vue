@@ -15,9 +15,11 @@ const props = withDefaults(
   defineProps<{
     airport: AirportView | null
     layers?: SimulationProperties[]
+    aircraftType?: string
   }>(),
   {
     layers: () => [],
+    aircraftType: 'UNKNOWN',
   },
 )
 
@@ -53,6 +55,7 @@ const status = computed(() => airportStatus(props.airport))
       <AirportBody
         :airport="props.airport"
         :layers="props.layers"
+        :aircraft-type="props.aircraftType"
         @select-approach="
           (runwayIndex: number, endIndex: number) => emit('select-approach', runwayIndex, endIndex)
         "

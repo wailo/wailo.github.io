@@ -17,9 +17,11 @@ const props = withDefaults(
   defineProps<{
     airport: AirportView | null
     layers?: SimulationProperties[]
+    aircraftType?: string
   }>(),
   {
     layers: () => [],
+    aircraftType: 'UNKNOWN',
   },
 )
 
@@ -341,15 +343,15 @@ const placementHint = computed(() => {
 // Placements are made at a fixed approach speed unless the field is edited.
 // Each field follows a source until it is edited, then holds the entered value;
 // clearing it returns to the source. DIST is the last distance clicked (3 NM at
-// first), SPD is 180 kt, ALT starts at 0, and LAT and HDG follow the last
-// diagram target clicked.
+// first), SPD defaults to 180 kt for the B747 and 80 kt for the C172, ALT starts
+// at 0, and LAT and HDG follow the last diagram target clicked.
 // ---------------------------------------------------------------------------
 
 /** Distance from the threshold shown before any target has been clicked, in NM. */
 const DEFAULT_DISTANCE_NM = 3
 
 /** Target speed in knots when the SPD field has not been edited. */
-const DEFAULT_SPEED_KT = 180
+const defaultSpeedKt = computed(() => (props.aircraftType === 'C172' ? 80 : 180))
 
 // v-model on a number input casts the entered value to a number before it
 // reaches the setter, so drafts are stored as text to keep trim/parse cheap.
@@ -376,7 +378,7 @@ const speedDraft = ref<string | null>(null)
 /** True while SPD shows the threshold stop rather than a speed for the next target. */
 let speedSetByThreshold = false
 const speedInput = computed({
-  get: () => speedDraft.value ?? String(DEFAULT_SPEED_KT),
+  get: () => speedDraft.value ?? String(defaultSpeedKt.value),
   set: (value: string) => {
     speedDraft.value = draftText(value)
     speedSetByThreshold = false
@@ -386,7 +388,7 @@ const targetSpeedKt = computed(() => {
   const entered = Number(speedInput.value)
   // 0 is a valid target: the threshold placement stops the aircraft.
   if (Number.isFinite(entered) && entered >= 0) return Math.round(entered)
-  return DEFAULT_SPEED_KT
+  return defaultSpeedKt.value
 })
 
 /** The track of the last target clicked: the HDG field's default. */
@@ -646,7 +648,7 @@ const placeAtThreshold = () => {
       </label>
       <label
         class="flex min-w-0 flex-col gap-1"
-        title="Target speed in knots. Defaults to 180 kt until edited."
+        :title="`Target speed in knots. Defaults to ${defaultSpeedKt} kt until edited.`"
       >
         <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Spd</span>
         <span class="flex min-w-0 items-center gap-1">

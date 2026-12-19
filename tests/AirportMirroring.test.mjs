@@ -1,8 +1,105 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { computed, reactive, ref } from 'vue'
+import { componentScript, declarations, evaluate } from './helpers/vue-script.mjs'
 
+const airportBody = componentScript('AirportBody')
 const sim = readFileSync(new URL('../src/components/Sim.vue', import.meta.url), 'utf8')
+const airportSurface = readFileSync(
+  new URL('../src/components/AirportSurface.vue', import.meta.url),
+  'utf8',
+)
+
+test('approach placement defaults to the active model speed until edited', () => {
+  const props = reactive({ aircraftType: 'B747' })
+  const api = evaluate(
+    `${declarations(airportBody, [
+      'defaultSpeedKt',
+      'speedDraft',
+      'speedSetByThreshold',
+      'speedInput',
+      'targetSpeedKt',
+    ])}
+     return { defaultSpeedKt, speedDraft, speedInput, targetSpeedKt }`,
+    { computed, ref, props },
+  )
+  assert.equal(api.defaultSpeedKt.value, 180)
+  assert.equal(api.speedInput.value, '180')
+  assert.equal(api.targetSpeedKt.value, 180)
+
+  props.aircraftType = 'C172'
+  assert.equal(api.defaultSpeedKt.value, 80)
+  assert.equal(api.speedInput.value, '80')
+  assert.equal(api.targetSpeedKt.value, 80)
+
+  api.speedDraft.value = '95'
+  assert.equal(api.targetSpeedKt.value, 95)
+  api.speedDraft.value = 'not a number'
+  assert.equal(api.targetSpeedKt.value, 80)
+})
+
+test('the airport panel forwards the active aircraft type to its placement controls', () => {
+  const airportIndex = sim.indexOf('<AirportSurface')
+  const bodyIndex = sim.indexOf('<AirportBody', sim.indexOf('surface="flightmodel"'))
+  assert.ok(airportIndex >= 0 && bodyIndex >= 0)
+  assert.match(
+    sim.slice(airportIndex, airportIndex + 400),
+    /:aircraft-type="activeAircraftType"/,
+  )
+  assert.match(sim.slice(bodyIndex, bodyIndex + 200), /:aircraft-type="activeAircraftType"/)
+  assert.match(airportSurface, /aircraftType\?: string/)
+  assert.match(airportSurface, /:aircraft-type="props\.aircraftType"/)
+})
+
+test('approach reposition waits for the engine promise before refreshing', async () => {
+  const source = componentScript('Sim')
+  const order = []
+  let settle
+  const engine = new Promise((resolve) => {
+    settle = resolve
+  })
+  const repositionApproach = evaluate(
+    `${declarations(source, ['repositionApproach'])}; return repositionApproach`,
+    {
+      FlightSimModule: {
+        GRAPHICSEAirport: { EHAM: 1 },
+        GRAPHICSERunway: { EHAM_36R: 2 },
+        approachReposition: (...args) => {
+          order.push(['call', args])
+          return engine
+        },
+      },
+      airportEnumValue: () => 1,
+      runwayEnumValue: () => 2,
+      refreshAirportView: () => order.push('refresh'),
+    },
+  )
+
+  const pending = repositionApproach({
+    airportId: 'EHAM',
+    runwayId: '36R',
+    distanceNm: 3,
+    lateralOffsetNm: 0,
+    headingOffsetDeg: 0,
+    altitudeOffsetFt: 0,
+    targetSpeedKt: 80,
+  })
+  assert.ok(pending instanceof Promise)
+  await Promise.resolve()
+  assert.deepEqual(
+    order.map((entry) => entry[0]),
+    ['call'],
+  )
+  assert.equal(order[0][1][6], 80)
+
+  settle(true)
+  assert.equal(await pending, true)
+  assert.deepEqual(
+    order.map((entry) => (entry === 'refresh' ? 'refresh' : entry[0])),
+    ['call', 'refresh'],
+  )
+})
 
 test('airport world layer toggles are wrapped when the world handle is captured', () => {
   assert.match(
