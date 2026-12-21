@@ -56,6 +56,8 @@ export interface AirportApproachView {
   endName: string
   courseTrueDeg: number
   glideslopeDeg: number
+  /** ILS frequency in hundredths of a MHz; 0 means no ILS on this end. */
+  ilsFrequency: number
   tchM: number
   lengthM: number
   widthM: number
@@ -210,6 +212,7 @@ const toApproach = (raw: Approach): AirportApproachView => ({
   endName: raw.end_name,
   courseTrueDeg: raw.course_true_deg,
   glideslopeDeg: raw.glideslope_deg,
+  ilsFrequency: raw.ils_frequency,
   tchM: raw.tch_m,
   lengthM: raw.length_m,
   widthM: raw.width_m,

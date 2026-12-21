@@ -39,6 +39,15 @@ test('approach placement defaults to the active model speed until edited', () =>
   assert.equal(api.targetSpeedKt.value, 80)
 })
 
+test('the selected approach displays its ILS frequency in MHz', () => {
+  const formatFrequency = evaluate(
+    `${declarations(airportBody, ['formatFrequency'])}; return formatFrequency`,
+    {},
+  )
+  assert.equal(formatFrequency(11030), '110.30 MHz')
+  assert.equal(formatFrequency(0), '—')
+})
+
 test('the airport panel forwards the active aircraft type to its placement controls', () => {
   const airportIndex = sim.indexOf('<AirportSurface')
   const bodyIndex = sim.indexOf('<AirportBody', sim.indexOf('surface="flightmodel"'))

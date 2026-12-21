@@ -63,7 +63,8 @@ target — the dot in the threshold markings marks the point — and clicking it
 places the aircraft at the threshold with `targetSpeedKt = 0` and
 `altitudeOffsetFt = -100`, so it settles on the ground instead of hovering at the
 threshold crossing height. The line above the strip edits the approach course
-and glide slope and reads out TCH; see below.
+and glide slope and reads out TCH; the selected end's ILS frequency is shown in
+the `REPOSITION` caption; see below.
 
 Every other dot is one `approachReposition` call with the arguments below; the
 bar through the dot is the track over the ground, so a dot and its bar say
@@ -182,6 +183,9 @@ The line above the diagram is editable:
 | `GS`  | `set_airport_approach_glideslope(runway, deg)` | rebuilds the approach path and cues and pushes the slope into the ILS beacon                | greater than 0 and less than 90          |
 | `TCH` | —                                              | read-out only                                                                               |                                          |
 
+The `REPOSITION` caption shows the selected runway end and its ILS frequency,
+for example `RWY 09L · ILS 110.30 MHz`, or `ILS —` when the end has none.
+
 Both fields follow the engine value until edited, then hold the entry and commit
 on blur or Enter. An empty entry reverts; a rejected value also reverts, because
 `Sim.vue` invalidates the cached layout and refreshes only when the setter
@@ -211,7 +215,9 @@ The lists are embind vectors (`size()`/`get()`, and iterable), so
 `src/AirportState.ts` walks them with `Array.from` and keeps plain objects; the
 Vue tree never retains a native handle. `RunwayInfo` exposes its two ends as
 `end0`/`end1` rather than a list, and parking and holding points carry their
-coordinates in a `Geo` handle named `location`.
+coordinates in a `Geo` handle named `location`. An `Approach` carries
+`ils_frequency` in hundredths of a MHz (for example `11030` is 110.30 MHz);
+zero means the runway end has no ILS.
 
 An approach override mutates the engine layout, so `Sim.vue` calls
 `invalidateAirportLayout()` after a successful setter and refreshes the snapshot;

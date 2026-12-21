@@ -64,6 +64,9 @@ const SUB_SECTION =
 
 const formatDegrees = (value: number, decimals: number) => `${value.toFixed(decimals)}°`
 const formatMeters = (value: number) => `${Math.round(value)} m`
+/** The engine stores ILS frequencies in hundredths of a MHz; 0 means no ILS. */
+const formatFrequency = (value: number) =>
+  value > 0 ? `${(value / 100).toFixed(2)} MHz` : '—'
 /** The engine can return 361° for runway 01; the panel shows 1°. */
 const normaliseDegrees = (value: number) => ((value % 360) + 360) % 360
 
@@ -126,6 +129,7 @@ const selectedDetails = computed(() => {
       value: `${formatDegrees(normaliseDegrees(selected.courseTrueDeg), 1)} true`,
     },
     { label: 'Glideslope', value: formatDegrees(selected.glideslopeDeg, 2) },
+    { label: 'ILS', value: formatFrequency(selected.ilsFrequency) },
     { label: 'TCH', value: formatMeters(selected.tchM) },
     { label: 'Length', value: formatMeters(selected.lengthM) },
     { label: 'Width', value: formatMeters(selected.widthM) },
@@ -566,8 +570,15 @@ const placeAtThreshold = () => {
     <!-- REPOSITION: the arguments the diagram below sends. -->
     <div :class="SUB_SECTION">
       <span class="truncate">Reposition</span>
-      <span class="shrink-0 tabular-nums" :class="selectedApproach ? '' : 'opacity-40'">
-        {{ selectedApproach ? `RWY ${selectedApproach.endName}` : 'NO RUNWAY' }}
+      <span
+        class="shrink-0 normal-case tracking-normal tabular-nums"
+        :class="selectedApproach ? '' : 'opacity-40'"
+      >
+        {{
+          selectedApproach
+            ? `RWY ${selectedApproach.endName} · ILS ${formatFrequency(selectedApproach.ilsFrequency)}`
+            : 'NO RUNWAY'
+        }}
       </span>
     </div>
 
