@@ -338,11 +338,12 @@ function syncMapVisibility() {
   // Blocking cancels OL-Cesium's RAF without toggling 2D/3D mode or resetting its view.
   ol3d.setBlockCesiumRendering(!active)
   syncNavMapVisibility()
-  if (active) {
-    map3d?.updateSize()
-    if (navMapActive) map2d?.updateSize()
-    cesiumScene.requestRender()
-  }
+  // The 3D canvas can be hidden while the nav overlay stays open, and resizing
+  // a blocked OL-Cesium map skips its render loop. Update every mounted map on
+  // each container resize so neither drawing surface keeps a stale size.
+  map3d?.updateSize()
+  if (navMapActive) map2d?.updateSize()
+  if (active) cesiumScene.requestRender()
 }
 
 function lerp(a: number, b: number, t: number): number {
