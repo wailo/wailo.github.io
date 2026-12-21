@@ -48,6 +48,63 @@ test('the selected approach displays its ILS frequency in MHz', () => {
   assert.equal(formatFrequency(0), '—')
 })
 
+test('the airport panel reuses the Controls active_airport enum control', () => {
+  const props = reactive({
+    airportControl: {
+      id: 'active_airport',
+      label: 'Airport',
+      type: 'enum',
+      inputValue: 2,
+      enumValues: [
+        { enumName: 'EHAM', enumValue: 1 },
+        { enumName: 'EGLL', enumValue: 2 },
+      ],
+    },
+  })
+  const emitted = []
+  const api = evaluate(
+    `${declarations(airportBody, ['airportOptions', 'activeAirport', 'selectAirport'])}
+     return { airportOptions, activeAirport, selectAirport }`,
+    { computed, props, emit: (...args) => emitted.push(args) },
+  )
+
+  assert.equal(api.activeAirport.value, 2)
+  assert.deepEqual(
+    api.airportOptions.value.map((option) => option.enumName),
+    ['EHAM', 'EGLL'],
+  )
+  api.selectAirport({ target: { value: '1' } })
+  assert.deepEqual(emitted, [['select-airport', 1]])
+})
+
+test('switching airport from the panel runs the control setter and refreshes the view', () => {
+  const source = componentScript('Sim')
+  const order = []
+  const selectAirport = evaluate(
+    `${declarations(source, ['selectAirport'])}; return selectAirport`,
+    {
+      airportControl: {
+        value: {
+          setterFunc: (airport) => order.push(['setter', airport]),
+        },
+      },
+      invalidateAirportLayout: () => order.push('invalidate'),
+      refreshAirportView: () => order.push('refresh'),
+    },
+  )
+
+  selectAirport(2)
+  assert.deepEqual(order, [['setter', 2], 'invalidate', 'refresh'])
+})
+
+test('the airport surface forwards the airport selector to its body', () => {
+  assert.match(airportSurface, /airportControl\?: SimulationProperties \| null/)
+  assert.match(airportSurface, /:airport-control="props\.airportControl"/)
+  assert.match(airportSurface, /@select-airport="\(airport: number \| string\) => emit\('select-airport', airport\)"/)
+  assert.equal((sim.match(/:airport-control="airportControl"/g) ?? []).length, 2)
+  assert.equal((sim.match(/@select-airport="selectAirport"/g) ?? []).length, 2)
+})
+
 test('the airport panel forwards the active aircraft type to its placement controls', () => {
   const airportIndex = sim.indexOf('<AirportSurface')
   const bodyIndex = sim.indexOf('<AirportBody', sim.indexOf('surface="flightmodel"'))

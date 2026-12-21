@@ -406,6 +406,8 @@
         :airport="airportView"
         :layers="airportLayers"
         :aircraft-type="activeAircraftType"
+        :airport-control="airportControl"
+        @select-airport="selectAirport"
         @select-approach="selectAirportApproach"
         @reposition-approach="repositionApproach"
         @set-approach-course="setApproachCourse"
@@ -433,6 +435,8 @@
             :airport="airportView"
             :layers="airportLayers"
             :aircraft-type="activeAircraftType"
+            :airport-control="airportControl"
+            @select-airport="selectAirport"
             @select-approach="selectAirportApproach"
             @reposition-approach="repositionApproach"
             @set-approach-course="setApproachCourse"
@@ -1995,6 +1999,18 @@ const airportView = computed(() => {
 
 const refreshAirportView = () => {
   renderSignal.value++
+}
+
+// The airport selector reuses the Controls `active_airport` enum, so both
+// surfaces offer the same list and setters.
+const airportControl = computed(() => simulationProperties.value.active_airport ?? null)
+
+const selectAirport = (airport: number | string) => {
+  const control = airportControl.value
+  if (!control?.setterFunc) return
+  control.setterFunc(airport)
+  invalidateAirportLayout()
+  refreshAirportView()
 }
 
 const setAirportWorldVisible = (visible: boolean) => {

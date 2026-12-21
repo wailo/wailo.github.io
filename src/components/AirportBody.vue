@@ -18,14 +18,17 @@ const props = withDefaults(
     airport: AirportView | null
     layers?: SimulationProperties[]
     aircraftType?: string
+    airportControl?: SimulationProperties | null
   }>(),
   {
     layers: () => [],
     aircraftType: 'UNKNOWN',
+    airportControl: null,
   },
 )
 
 const emit = defineEmits<{
+  (event: 'select-airport', airport: number | string): void
   (event: 'select-approach', runwayIndex: number, endIndex: number): void
   (event: 'reposition-approach', request: ApproachRepositionRequest): void
   (event: 'set-approach-course', request: ApproachCourseRequest): void
@@ -73,6 +76,14 @@ const normaliseDegrees = (value: number) => ((value % 360) + 360) % 360
 // ---------------------------------------------------------------------------
 // Metadata
 // ---------------------------------------------------------------------------
+
+const airportOptions = computed(() => props.airportControl?.enumValues ?? [])
+const activeAirport = computed(() => props.airportControl?.inputValue ?? '')
+const selectAirport = (event: Event) => {
+  const value = (event.target as HTMLSelectElement).value
+  const selected = airportOptions.value.find((option) => String(option.enumValue) === value)
+  if (selected) emit('select-airport', selected.enumValue)
+}
 
 const metadata = computed(() => props.airport?.metadata ?? null)
 const approaches = computed(() => metadata.value?.approaches ?? [])
@@ -526,8 +537,28 @@ const placeAtThreshold = () => {
 
 <template>
   <div class="flex w-full min-w-0 flex-col self-start">
-    <!-- World toggle. The airport name is already in the panel status. -->
-    <div class="flex h-5 min-w-0 items-center gap-1 px-1">
+    <!-- Airport selector mirrors the Controls active_airport enum. -->
+    <div class="flex h-5 min-w-0 items-center justify-between gap-1 px-1">
+      <label
+        v-if="airportOptions.length"
+        class="relative flex h-5 min-w-0 flex-1 cursor-pointer items-center border border-simElementBorder bg-simInputBackground text-secondary"
+      >
+        <select
+          class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-[0.6rem] uppercase tracking-wider outline-none"
+          :value="String(activeAirport)"
+          aria-label="Select airport"
+          @change="selectAirport"
+        >
+          <option
+            v-for="option in airportOptions"
+            :key="option.enumName"
+            :value="String(option.enumValue)"
+          >
+            {{ option.enumName }}
+          </option>
+        </select>
+        <span class="pointer-events-none px-1 text-[0.6rem]" aria-hidden="true">▾</span>
+      </label>
       <button
         type="button"
         class="shrink-0"

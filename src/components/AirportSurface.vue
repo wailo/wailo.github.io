@@ -16,15 +16,18 @@ const props = withDefaults(
     airport: AirportView | null
     layers?: SimulationProperties[]
     aircraftType?: string
+    airportControl?: SimulationProperties | null
   }>(),
   {
     layers: () => [],
     aircraftType: 'UNKNOWN',
+    airportControl: null,
   },
 )
 
 const emit = defineEmits<{
   (event: 'close'): void
+  (event: 'select-airport', airport: number | string): void
   (event: 'select-approach', runwayIndex: number, endIndex: number): void
   (event: 'reposition-approach', request: ApproachRepositionRequest): void
   (event: 'set-approach-course', request: ApproachCourseRequest): void
@@ -56,6 +59,8 @@ const status = computed(() => airportStatus(props.airport))
         :airport="props.airport"
         :layers="props.layers"
         :aircraft-type="props.aircraftType"
+        :airport-control="props.airportControl"
+        @select-airport="(airport: number | string) => emit('select-airport', airport)"
         @select-approach="
           (runwayIndex: number, endIndex: number) => emit('select-approach', runwayIndex, endIndex)
         "

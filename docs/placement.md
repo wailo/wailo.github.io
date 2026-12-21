@@ -165,6 +165,15 @@ park it on the centreline at the threshold itself. The next diagram target retur
 `SPD` and `ALT OFS` to their defaults unless they have been edited since the
 threshold.
 
+## Selecting an airport
+
+The Airport panel's airport selector reuses the Controls `active_airport`
+enum (`SimulationProperties` from `get_Parameters_graphics`). It renders the
+same enum names and emits the selected numeric value; `Sim.vue` calls the
+control's `setterFunc`, invalidates the cached airport layout and refreshes the
+snapshot. Selecting an airport resets the cached approaches and lets the panel
+auto-select the first approach of the new airport.
+
 ## Selecting an approach
 
 `AirportBody.vue` emits `select-approach(runwayIndex, endIndex)`. `Sim.vue` finds
