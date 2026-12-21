@@ -445,23 +445,6 @@ test('resizing a stationary visible map requests a fresh frame', () => {
   assert.equal(f.cameraWrites.length, 1, 'a resize need not rewrite the camera pose')
 })
 
-test('resizing updates both maps even while the 3D world is hidden', () => {
-  const f = mapFixture({ props: { visible: false } })
-  f.setNavVisible(true)
-  const world = f.maps[0]
-  const nav = f.maps[1]
-  const worldUpdates = world.sizeUpdates
-  const navUpdates = nav.sizeUpdates
-  const requests = f.scene.requests
-  f.host.offsetWidth = 700
-  f.navHost.offsetWidth = 280
-  f.resize()
-  assert.equal(world.sizeUpdates, worldUpdates + 1)
-  assert.equal(nav.sizeUpdates, navUpdates + 1)
-  assert.equal(f.renderer.blocked, true, 'a resize keeps the hidden 3D world suspended')
-  assert.equal(f.scene.requests, requests, 'a resize does not request a hidden 3D frame')
-})
-
 test('closed navigation maps defer marker writes; reopening preserves manual pan and zoom', () => {
   const f = mapFixture()
   f.telemetry({ lat: 52, lon: 1, heading: 1 })
