@@ -77,6 +77,42 @@ test('editing a plot starts from its current series and applies added series', (
   assert.equal(f.isFocused.value, false)
 })
 
+test('multi-series plots use distinct red and blue strokes in both themes', () => {
+  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8')
+  const themeVars = (selector) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const match = css.match(new RegExp(`${escaped}\\s*\\{([^}]*)\\}`))
+    assert.ok(match, `missing ${selector} palette`)
+    return Object.fromEntries(
+      [...match[1].matchAll(/--([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [
+        `--${name}`,
+        value.trim(),
+      ]),
+    )
+  }
+
+  let current = {}
+  const getStrokeColor = evaluate(
+    `${declarations(componentScript('TimePlot'), ['getStrokeColor'])}; return getStrokeColor`,
+    {
+      document: { documentElement: {} },
+      getComputedStyle: () => ({ getPropertyValue: (name) => current[name] ?? '' }),
+    },
+  )
+
+  for (const [selector, theme] of [
+    [':root', 'dark'],
+    ['.light', 'light'],
+  ]) {
+    current = themeVars(selector)
+    const red = getStrokeColor(1)
+    const blue = getStrokeColor(2)
+    assert.equal(red, `rgb(${current['--color-warning']})`, `${theme} first series`)
+    assert.equal(blue, `rgb(${current['--color-plotBlue']})`, `${theme} second series`)
+    assert.notEqual(red, blue, `${theme} series strokes must stay distinguishable`)
+  }
+})
+
 test('a replaced plot keeps the original series and adopts the added series', () => {
   const emitted = []
   const scheduled = []

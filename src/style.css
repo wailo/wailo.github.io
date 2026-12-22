@@ -15,6 +15,10 @@
   --color-simInputBackground: 25 25 25; /* #191919 */
   --color-simBackground: 0 0 0; /* #000000 */
   --color-simActiveButton: 27 185 94; /* #1bb95e */
+  --color-warning: 255 54 91; /* #FF365B red */
+  --color-plotBlue: 82 133 255; /* #5285FF blue */
+  --color-caution: 185 111 80; /* #B96F50 orange */
+  --color-mode: 133 128 150; /* #858096 text muted */
 }
 
 /* light mode colors */
@@ -30,6 +34,10 @@
   --color-simInputBackground: 200 205 207;
   --color-simBackground: 238 240 240;
   --color-simActiveButton: 185 57 27;
+  --color-warning: 229 47 80; /* #E52F50 red */
+  --color-plotBlue: 53 111 234; /* #356FEA blue */
+  --color-caution: 168 94 67; /* #A85E43 orange */
+  --color-mode: 119 116 130; /* #777482 text muted */
 }
 
 @font-face {

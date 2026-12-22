@@ -145,9 +145,11 @@ const plotList = computed(() => plotDefinitions.value.slice(0, props.max_plots))
 function getStrokeColor(index: number) {
   const palette = [
     '--color-secondary',
-    '#f87171', // red-400
-    '#60a5fa', // blue-400
-    '#34d399', // green-400
+    '--color-warning',
+    '--color-plotBlue',
+    '--color-simActiveButton',
+    '--color-caution',
+    '--color-mode',
   ]
 
   const cssVar = palette[index % palette.length]
