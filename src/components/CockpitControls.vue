@@ -67,6 +67,15 @@
       />
 
       <wButton
+        button-label="NFD"
+        button-icon="compass"
+        button-icon-only
+        :button-state="nfdControl.value"
+        :button-click="() => toggleControl(nfdControl)"
+        class="h-5 w-5"
+      />
+
+      <wButton
         button-label="SIX INSTRUMENTS"
         button-icon="six-instruments"
         button-icon-only
@@ -252,6 +261,10 @@ defineProps({
   },
   sixGroup: {
     type: Object as PropType<CockpitToggleGroup>,
+    required: true,
+  },
+  nfdControl: {
+    type: Object as PropType<CockpitToggle>,
     required: true,
   },
   utilityControls: {

@@ -26,6 +26,7 @@ test('quick access controls sit beside the burger and stay visible', () => {
     'visualsControl',
     'airportControl',
     'pfdGroup.master',
+    'nfdControl',
     'sixGroup.master',
     'themeControl',
     'fullscreenControl',
@@ -57,6 +58,22 @@ test('the quick strip toggles the PFD and six-instrument masters', () => {
   assert.match(strip, /button-icon="six-instruments"\s+button-icon-only/)
   assert.match(icons, /name === 'pfd'/)
   assert.match(icons, /name === 'six-instruments'/)
+})
+
+test('the quick strip toggles the NFD display with a compass icon', () => {
+  const strip = controls.slice(
+    controls.indexOf('aria-label="Quick access"'),
+    controls.indexOf('v-if="open"'),
+  )
+
+  assert.match(strip, /button-label="NFD"[\s\S]*?nfdControl\.value/)
+  assert.match(strip, /toggleControl\(nfdControl\)/)
+  assert.match(strip, /button-icon="compass"\s+button-icon-only/)
+  assert.match(icons, /name === 'compass'/)
+  assert.match(sim, /const cockpitNfdControl = computed/)
+  assert.match(sim, /:nfd-control="cockpitNfdControl"/)
+  assert.match(sim, /value: model\.nfd_display/)
+  assert.match(sim, /set_nfd_display/)
 })
 
 test('quick access state drives the icon and the map toggles', () => {

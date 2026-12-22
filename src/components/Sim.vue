@@ -108,6 +108,7 @@
                 v-if="sim_module_loaded"
                 :pfd-group="cockpitPfdGroup"
                 :six-group="cockpitSixGroup"
+                :nfd-control="cockpitNfdControl"
                 :utility-controls="cockpitUtilityControls"
                 :audio-control="cockpitAudioControl"
                 :map-control="cockpitMapControl"
@@ -1776,6 +1777,17 @@ const cockpitPfdGroup = computed(() => {
         setValue: (state: boolean) => model.set_pfd_ILS_visible(state),
       },
     ],
+  }
+})
+
+const cockpitNfdControl = computed(() => {
+  renderSignal.value
+  const model = FlightSimModule.simulation
+  return {
+    id: 'nfd',
+    label: 'NFD',
+    value: model.nfd_display,
+    setValue: (state: boolean) => model.set_nfd_display(state),
   }
 })
 

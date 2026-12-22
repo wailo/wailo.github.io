@@ -82,6 +82,11 @@
       <circle cx="12" cy="15.75" r="1.875" />
       <circle cx="17.625" cy="15.75" r="1.875" />
     </template>
+    <template v-else-if="name === 'compass'">
+      <!-- Navigation flight display: compass rose with a heading needle. -->
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5.5-5.5 2 2-5.5 5.5-2z" />
+    </template>
     <template v-else-if="name === 'rows'">
       <path d="M4 7h16" />
       <path d="M4 12h16" />
@@ -106,8 +111,8 @@
 <script setup lang="ts">
 /**
  * Available names: 'moon' | 'sun' | 'fullscreen' | 'globe' | 'map' | 'airport' | 'activity'
- *                 | 'volume' | 'volume-off' | 'power' | 'pfd' | 'six-instruments' | 'rows'
- *                 | 'chart' | 'trash' | 'reset'
+ *                 | 'volume' | 'volume-off' | 'power' | 'pfd' | 'six-instruments' | 'compass'
+ *                 | 'rows' | 'chart' | 'trash' | 'reset'
  */
 defineProps({
   name: {
