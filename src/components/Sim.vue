@@ -363,8 +363,8 @@
         panel-id="autopilot"
         @header-dblclick="togglePanelMaximize"
         v-if="sim_module_loaded"
-        :status="FlightSimModule.flightModel.autopilot_master_switch ? 'Engaged' : 'Disengaged'"
-        :active="FlightSimModule.flightModel.autopilot_master_switch"
+        :status="autopilotEngaged ? 'Engaged' : 'Disengaged'"
+        :active="autopilotEngaged"
       >
         <template #header-actions>
           <button
@@ -1112,6 +1112,11 @@ const simulationStatus = computed(() => {
     return licenceState.value === 'valid' ? 'Normal' : 'Trial'
   }
   return `${FlightSimModule.simulation.simulation_speed}x`
+})
+
+const autopilotEngaged = computed(() => {
+  renderSignal.value // WASM readings are not reactive; refresh with the UI tick.
+  return Boolean(FlightSimModule?.flightModel.autopilot_master_switch)
 })
 
 // These functions will be mirrored to the clients

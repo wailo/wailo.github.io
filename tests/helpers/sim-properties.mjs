@@ -22,7 +22,11 @@ class b747 {
         speed_indicated_knots: 100,
         autopilot_altitude_hold: false,
         autopilot_altitude_target: 2000,
+        autopilot_master_switch: false,
         engine_throttle_position: 0.5,
+        set_autopilot_master_switch(value) {
+          this.autopilot_master_switch = value
+        },
         set_autopilot_altitude_hold(value) {
           this.autopilot_altitude_hold = value
         },
@@ -144,6 +148,7 @@ export function simPropertiesFixture() {
     'allSimProps',
     'simulationPanelControls',
     'autopilotControls',
+    'autopilotEngaged',
     'groupedSimProps',
     'computedJoystickInputs',
     'computedJoystickOptions',

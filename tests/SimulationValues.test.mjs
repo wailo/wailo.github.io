@@ -176,6 +176,23 @@ test('cached autopilot state and target controls share live readings and working
   assert.equal(f.deps.FlightSimModule.flightModel.autopilot_altitude_target, 3500)
 })
 
+test('autopilot panel engagement status follows the master switch on each UI tick', () => {
+  const f = simPropertiesFixture()
+  f.initFlightModelParams()
+  const status = computed(() => (f.autopilotEngaged.value ? 'Engaged' : 'Disengaged'))
+  assert.equal(status.value, 'Disengaged')
+
+  f.flightModelProps.value.autopilot_master_switch.setterFunc()
+  assert.equal(f.deps.FlightSimModule.flightModel.autopilot_master_switch, true)
+  assert.equal(status.value, 'Disengaged', 'WASM readings refresh with the UI tick')
+  f.renderSignal.value++
+  assert.equal(status.value, 'Engaged')
+
+  f.flightModelProps.value.autopilot_master_switch.setterFunc()
+  f.renderSignal.value++
+  assert.equal(status.value, 'Disengaged')
+})
+
 test('UI-only changes keep catalogs stable while layout, theme, map and visual readings update', () => {
   const f = simPropertiesFixture()
   f.initFlightModelParams()
