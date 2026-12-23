@@ -52,29 +52,40 @@
                 the simulator drawing into a detached canvas (black cockpit).
               -->
               <template v-if="panel.id === 'cockpit'">
-                <div class="pilot-cockpit-row relative flex h-full w-full min-h-0 min-w-0">
-                  <div
-                    class="pilot-cockpit-pane h-full min-h-0 min-w-0 overflow-hidden"
-                    :style="{
-                      width: layout === 'pilot' && props.stageCount > 0 ? '50%' : '100%',
-                    }"
+                <Splitpanes
+                  class="pilot-cockpit-row pilot-cockpit-split"
+                  :data-stage-overlay="
+                    props.layout === 'pilot' && props.stageCount > 1 ? 'true' : 'false'
+                  "
+                  :push-other-panes="false"
+                  :maximize-panes="false"
+                  @resize="notifyResize"
+                  @resized="saveStageSizes"
+                >
+                  <Pane
+                    class="pilot-cockpit-split-pane"
+                    :size="cockpitPaneSize"
+                    :min-size="cockpitPaneMinSize"
+                    :max-size="cockpitPaneMaxSize"
                   >
-                    <slot name="cockpit"></slot>
-                  </div>
-                  <div
-                    v-if="layout === 'pilot'"
-                    v-show="props.stageCount > 0"
-                    class="pilot-stage-pane h-full min-h-0 min-w-0 overflow-hidden"
-                    :class="{ 'border-l border-simElementBorder': props.stageCount === 1 }"
-                    :style="
-                      props.stageCount > 1
-                        ? { position: 'absolute', inset: '0', width: '100%', zIndex: 30 }
-                        : { width: '50%' }
-                    "
-                  >
-                    <slot name="stage"></slot>
-                  </div>
-                </div>
+                    <div class="pilot-cockpit-pane h-full min-h-0 min-w-0 overflow-hidden">
+                      <slot name="cockpit"></slot>
+                    </div>
+                  </Pane>
+                  <template v-if="layout === 'pilot'">
+                    <Pane
+                      v-if="props.stageCount > 0"
+                      class="pilot-stage-split-pane"
+                      :size="stageSize"
+                      :min-size="STAGE_MIN_SIZE"
+                      :max-size="STAGE_MAX_SIZE"
+                    >
+                      <div class="pilot-stage-pane h-full min-h-0 min-w-0 overflow-hidden">
+                        <slot name="stage"></slot>
+                      </div>
+                    </Pane>
+                  </template>
+                </Splitpanes>
               </template>
               <slot v-else :name="panel.id"></slot>
             </div>
@@ -180,6 +191,34 @@ const layouts: Record<LayoutName, LayoutPreset> = {
 
 // v6 drops the airport column/panel; older presets would restore stale sizes.
 const storageKey = (layout: LayoutName) => `sim-split-layout-v6-${layout}`
+
+const readSaved = (layout: LayoutName = props.layout) => {
+  try {
+    return JSON.parse(localStorage.getItem(storageKey(layout)) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+const STAGE_DEFAULT_SIZE = 50
+const STAGE_MIN_SIZE = 20
+const STAGE_MAX_SIZE = 80
+const clampStageSize = (value: number) => Math.min(STAGE_MAX_SIZE, Math.max(STAGE_MIN_SIZE, value))
+const readStageSize = () => {
+  const value = Number(readSaved('pilot').stage)
+  return Number.isFinite(value) && value > 0 ? clampStageSize(value) : STAGE_DEFAULT_SIZE
+}
+const stageSize = ref(readStageSize())
+const cockpitPaneSize = computed(() =>
+  props.layout === 'pilot' && props.stageCount > 0 ? 100 - stageSize.value : 100,
+)
+const cockpitPaneMinSize = computed(() =>
+  props.layout === 'pilot' && props.stageCount > 0 ? 100 - STAGE_MAX_SIZE : 0,
+)
+const cockpitPaneMaxSize = computed(() =>
+  props.layout === 'pilot' && props.stageCount > 0 ? 100 - STAGE_MIN_SIZE : 100,
+)
+
 const layoutRevision = ref(0)
 const panelAliases: Record<string, PanelId> = {
   'learning-modules': 'learningmodules',
@@ -332,14 +371,6 @@ const activeColumns = computed(() => {
   })
 })
 
-const readSaved = () => {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey(props.layout)) || '{}')
-  } catch {
-    return {}
-  }
-}
-
 const saveColumnSizes = ({ panes }: SplitpanesEvent) => {
   if (maximizedPanel.value) return
   if (props.layout === 'pilot' && !props.pilotConsoleOpen && !props.pilotPlotsOpen) {
@@ -369,6 +400,17 @@ const savePanelSizes = (columnIndex: number, { panes }: SplitpanesEvent) => {
   notifyResize()
 }
 
+const saveStageSizes = ({ panes }: SplitpanesEvent) => {
+  if (props.layout !== 'pilot' || props.stageCount !== 1) return
+  const stagePane = panes[1]
+  if (!stagePane) return
+  stageSize.value = clampStageSize(stagePane.size)
+  const saved = readSaved('pilot')
+  saved.stage = stageSize.value
+  localStorage.setItem(storageKey('pilot'), JSON.stringify(saved))
+  notifyResize()
+}
+
 let resizeQueued = false
 const notifyResize = () => {
   if (resizeQueued) return
@@ -382,6 +424,7 @@ const notifyResize = () => {
 
 const reset = (layoutToReset: LayoutName = props.layout) => {
   localStorage.removeItem(storageKey(layoutToReset))
+  if (layoutToReset === 'pilot') stageSize.value = STAGE_DEFAULT_SIZE
   layoutRevision.value += 1
   notifyResize()
 }
@@ -427,6 +470,25 @@ defineExpose({ reset })
 .sim-split-layout :deep(.sim-panel-host-collapsed),
 .sim-split-layout :deep(.sim-column-host-collapsed) {
   overflow: hidden;
+}
+
+.pilot-cockpit-split {
+  position: relative;
+}
+
+.pilot-cockpit-split[data-stage-overlay='true'] :deep(.splitpanes__splitter) {
+  display: none;
+}
+
+.pilot-cockpit-split[data-stage-overlay='true'] :deep(.pilot-cockpit-split-pane) {
+  width: 50% !important;
+}
+
+.pilot-cockpit-split[data-stage-overlay='true'] :deep(.pilot-stage-split-pane) {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  width: 100% !important;
 }
 
 .sim-split-layout :deep(.splitpanes__splitter:has(+ .splitpanes__pane > .sim-panel-host-collapsed)),

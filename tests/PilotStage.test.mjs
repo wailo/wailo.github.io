@@ -51,21 +51,45 @@ test('every stage member has one shared panel slot', () => {
   )
 })
 
-test('the cockpit keeps full width with no stage panel, then halves', () => {
+test('the cockpit keeps full width with no stage panel and resizes beside one stage panel', () => {
   assert.match(
     layout,
-    /layout === 'pilot' && props\.stageCount > 0 \? '50%' : '100%'/,
-    'the cockpit pane must be full width only when the stage is empty',
+    /class="pilot-cockpit-row pilot-cockpit-split"/,
+    'the cockpit row must use a nested split layout',
   )
   assert.match(
     layout,
-    /props\.stageCount > 1[\s\S]*?position: 'absolute'[\s\S]*?inset: '0'/,
+    /v-if="layout === 'pilot'"[\s\S]*?v-if="props\.stageCount > 0"[\s\S]*?:size="stageSize"/,
+    'the stage pane exists in pilot mode only while a stage panel is open',
+  )
+  assert.match(
+    layout,
+    /props\.layout === 'pilot' && props\.stageCount > 0 \? 100 - stageSize\.value : 100/,
+    'the cockpit pane must be full width only when the stage is empty',
+  )
+  assert.match(layout, /STAGE_MIN_SIZE = 20/)
+  assert.match(layout, /STAGE_MAX_SIZE = 80/)
+  assert.match(layout, /saved\.stage = stageSize\.value/, 'the stage width must persist')
+  assert.match(layout, /readSaved\('pilot'\)\.stage/, 'the saved stage width must be restored')
+  assert.match(
+    layout,
+    /props\.layout !== 'pilot' \|\| props\.stageCount !== 1/,
+    'the multi-panel overlay must not overwrite the single-stage split size',
+  )
+  assert.match(
+    layout,
+    /data-stage-overlay="\s*props\.layout === 'pilot' && props\.stageCount > 1 \? 'true' : 'false'\s*"/,
+    'only two stage panels in pilot mode use the full-width overlay',
+  )
+  assert.match(
+    layout,
+    /data-stage-overlay='true'[\s\S]*?position: absolute[\s\S]*?inset: 0/,
     'two stage panels must span the whole cockpit row',
   )
   assert.match(
     layout,
-    /props\.stageCount > 1[\s\S]*?: \{ width: '50%' \}/,
-    'one stage panel must take half of the cockpit row',
+    /data-stage-overlay='true'\] :deep\(\.pilot-cockpit-split-pane\)[\s\S]*?width: 50%/,
+    'the cockpit stays half width behind the two-panel overlay',
   )
 })
 
