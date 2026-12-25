@@ -143,20 +143,20 @@ defineExpose({ clear, UpdateState: updateState })
     <div class="min-h-0 flex-1 overflow-auto">
       <svg
         ref="svgRef"
-        class="w-full h-[3000px] cursor-crosshair bg-panelContentBackground bg-[radial-gradient(circle,theme('colors.panelBorder')_1px,transparent_1px)] bg-[length:20px_20px] [&_*]:[stroke-linecap:round] [&_*]:[stroke-linejoin:round]"
+        class="w-full h-[3000px] cursor-crosshair bg-panelContentBackground bg-[radial-gradient(circle,rgb(var(--color-simElementBorder)/0.35)_1px,transparent_1px)] bg-[length:20px_20px] [&_*]:[stroke-linecap:round] [&_*]:[stroke-linejoin:round]"
       />
     </div>
 
     <!-- Toolbar -->
     <div
-      class="shrink-0 h-2/10 bg-panelContentBackground border-t border-simElementBorder flex items-center justify-between px-2 flex-nowrap gap-2 select-none"
+      class="shrink-0 h-2/10 bg-panelContentBackground border-t border-simElementBorder/75 flex items-center justify-between px-2 flex-nowrap gap-2 select-none"
     >
       <!-- Left actions -->
       <div class="flex items-center w-full h-full gap-2">
         <button
           :disabled="!canUndo"
           @click="undo"
-          class="h-full rounded flex items-center justify-center text-sm hover:bg-panelHover disabled:opacity-50 disabled:cursor-not-allowed"
+          class="h-full rounded-[2px] flex items-center justify-center text-sm hover:bg-simInputBackground disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ↶
         </button>
@@ -164,13 +164,13 @@ defineExpose({ clear, UpdateState: updateState })
         <button
           :disabled="!canRedo"
           @click="redo"
-          class="h-full rounded flex items-center justify-center text-sm hover:bg-panelHover disabled:opacity-50 disabled:cursor-not-allowed"
+          class="h-full rounded-[2px] flex items-center justify-center text-sm hover:bg-simInputBackground disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ↷
         </button>
         <button
           @click="clear"
-          class="h-full gap-1 rounded flex items-center justify-center text-sm hover:bg-panelHover disabled:opacity-50 disabled:cursor-not-allowed"
+          class="h-full gap-1 rounded-[2px] flex items-center justify-center text-sm hover:bg-simInputBackground disabled:opacity-50 disabled:cursor-not-allowed"
         >
           ✖
         </button>
@@ -184,7 +184,7 @@ defineExpose({ clear, UpdateState: updateState })
           @click="size = s"
           :class="[
             'h-full gap-1 rounded-full flex items-center justify-center border transition',
-            size === s ? 'border-secondary' : 'border-transparent hover:border-simElementBorder',
+            size === s ? 'border-secondary' : 'border-transparent hover:border-simElementBorder/75',
           ]"
         >
           <span

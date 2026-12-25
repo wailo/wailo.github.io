@@ -143,7 +143,7 @@ watch(
   <!-- panel frame -->
   <div
     :class="[
-      'flex flex-col border w-full h-full box-border min-w-0 min-h-0 rounded overflow-hidden',
+      'panel-frame flex flex-col border w-full h-full box-border min-w-0 min-h-0 rounded-[2px] overflow-hidden',
       props.active ? 'border-panelActive' : 'border-panelBorder',
       {
         'panel-attention-flash': props.flash,
@@ -154,7 +154,7 @@ watch(
     <!-- panel-header -->
     <div
       :class="[
-        'panel-header max-h-1/6 text-xs font-medium h-5 box-border justify-between border-b pb-0 flex items-center bg-panelHeaderBackground',
+        'panel-header max-h-1/6 text-[10px] font-medium h-5 box-border justify-between border-b pb-0 flex items-center bg-panelHeaderBackground',
         props.active ? 'border-panelActive' : 'border-panelBorder',
       ]"
       :title="props.panelId ? 'Double-click to maximize or restore panel' : undefined"
@@ -169,11 +169,11 @@ watch(
           :aria-pressed="activeTab === tab.name"
           @click="requestActiveTab(tab.name)"
           :class="[
-            'flex h-full min-w-0 items-center whitespace-nowrap rounded-t border-b-2 px-1.5 text-xs uppercase tracking-wide transition-colors',
+            'flex h-full min-w-0 items-center whitespace-nowrap rounded-t-[1px] border-b-2 px-1.5 text-[10px] uppercase tracking-[0.14em] transition-colors',
             tabMap.length > 1
               ? activeTab === tab.name
-                ? 'border-panelActive bg-panelActive/20 font-semibold text-secondary'
-                : 'border-transparent text-secondary/60 hover:bg-panelHeaderBackground hover:text-secondary'
+                ? 'border-panelActive bg-panelActive/15 font-semibold text-secondary'
+                : 'border-transparent text-mutedText hover:bg-simInputBackground hover:text-secondary'
               : 'border-transparent font-medium text-secondary',
           ]"
         >
@@ -186,8 +186,8 @@ watch(
       <!-- panel-status -->
       <span
         :class="[
-          'inline-block w-3/12 h-full pl-2 text-nowrap text-primary border-panelBorder border-l-1 flex items-center',
-          props.active ? 'bg-panelActive' : 'bg-panelStatusBackground',
+          'inline-block w-3/12 h-full pl-2 text-nowrap text-[10px] tracking-[0.12em] tabular-nums border-panelBorder/50 border-l flex items-center',
+          props.active ? 'bg-panelActive text-onAccent' : 'bg-panelStatusBackground text-statusText',
         ]"
       >
         {{ statusLabel }}
@@ -211,16 +211,27 @@ watch(
 </template>
 
 <style scoped>
+.panel-frame {
+  background-color: rgb(var(--color-panelContentBackground));
+  box-shadow:
+    inset 0 1px 0 rgb(var(--color-panelBorder) / 0.18),
+    0 1px 0 rgb(var(--color-primary) / 0.6);
+}
+
+.panel-header {
+  box-shadow: inset 0 -1px 0 rgb(var(--color-primary) / 0.5);
+}
+
 .panel-translucent {
   background-color: transparent;
 }
 
 .panel-translucent .panel-header {
-  background-color: rgb(var(--color-panelHeaderBackground) / 0.88);
+  background-color: transparent;
 }
 
 .panel-translucent .panel-content {
-  background-color: rgb(var(--color-panelContentBackground) / 0.82);
+  background-color: transparent;
 }
 
 .panel-attention-flash {
@@ -234,14 +245,14 @@ watch(
   }
 
   50% {
-    border-color: rgb(var(--color-panelActive));
+    border-color: rgb(var(--color-warning));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .panel-attention-flash {
     animation: none;
-    border-color: rgb(var(--color-panelActive));
+    border-color: rgb(var(--color-warning));
   }
 }
 </style>

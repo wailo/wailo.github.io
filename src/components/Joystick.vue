@@ -4,10 +4,10 @@
     :data-translucent="translucent ? 'true' : 'false'"
   >
     <div
-      class="flex shrink-0 flex-col gap-y-1 border-y border-panelBorder joystick-section px-2 py-1"
+      class="flex shrink-0 flex-col gap-y-1 border-y border-simElementBorder/50 joystick-section px-2 py-1"
     >
       <div class="flex min-w-0 flex-wrap items-center gap-1">
-        <span class="w-10 shrink-0 text-[8px] tracking-[0.15em] opacity-60">FLAPS</span>
+        <span class="w-10 shrink-0 text-[8px] tracking-[0.15em] text-mutedText">FLAPS</span>
         <!-- The detents below are the command; this readout is the wing's
              actual travel, which lags behind the selected detent. -->
         <span
@@ -21,7 +21,7 @@
           v-for="option in flapOptions"
           :key="`flap-${option.value}`"
           type="button"
-          class="h-5 min-w-7 border border-simElementBorder bg-panelHeaderBackground px-1 text-[9px]"
+          class="h-5 min-w-7 border border-simElementBorder/75 bg-panelHeaderBackground px-1 text-[9px]"
           :class="{
             'border-simActiveButton bg-simInputBackground text-simActiveButton':
               input.flaps === option.value,
@@ -40,13 +40,13 @@
         </button>
       </div>
       <div class="flex min-w-0 items-center gap-1">
-        <span class="w-10 shrink-0 text-[8px] tracking-[0.15em] opacity-60">GEAR</span>
+        <span class="w-10 shrink-0 text-[8px] tracking-[0.15em] text-mutedText">GEAR</span>
         <button
           v-for="option in gearOptions"
           :key="`gear-${option.value}`"
           type="button"
           :disabled="gearOptions.length === 1"
-          class="h-5 min-w-7 border border-simElementBorder bg-panelHeaderBackground px-1 text-[9px] disabled:opacity-50"
+          class="h-5 min-w-7 border border-simElementBorder/75 bg-panelHeaderBackground px-1 text-[9px] disabled:opacity-50"
           :class="{
             'border-simActiveButton bg-simInputBackground text-simActiveButton':
               input.gear === option.value,
@@ -66,7 +66,7 @@
         <button
           v-if="parkingBrake"
           type="button"
-          class="h-5 min-w-7 shrink-0 border border-simElementBorder bg-panelHeaderBackground px-1 text-[9px]"
+          class="h-5 min-w-7 shrink-0 border border-simElementBorder/75 bg-panelHeaderBackground px-1 text-[9px]"
           :class="{
             'border-panelActive bg-simInputBackground text-panelActive': parkingBrake.value,
           }"
@@ -85,15 +85,15 @@
       class="joystick-grid grid min-h-0 flex-1 grid-cols-[minmax(120px,0.9fr)_minmax(180px,1.6fr)] gap-px overflow-auto"
     >
       <section class="flex min-h-[140px] min-w-0 flex-col joystick-section p-1.5">
-        <h3 class="mb-1 border-b border-panelBorder pb-1 text-[9px] tracking-[0.18em] opacity-70">
+        <h3 class="mb-1 border-b border-simElementBorder/45 pb-1 text-[9px] tracking-[0.18em] text-mutedText">
           ENGINE
         </h3>
         <div class="flex min-h-fit flex-1 flex-col gap-2 pt-1">
           <div class="flex min-h-fit flex-1 items-stretch justify-center gap-3">
             <div class="flex min-h-fit flex-col items-center gap-1">
               <div class="text-center text-[8px]">
-                <span class="block opacity-70">THR</span>
-                <span class="block opacity-50">Throttle</span>
+                <span class="block text-mutedText">THR</span>
+                <span class="block text-mutedText">Throttle</span>
                 <span class="block tabular-nums text-[10px] text-simActiveButton">
                   {{ throttleReadout }}
                 </span>
@@ -101,7 +101,7 @@
               <div class="relative flex min-h-fit flex-1 justify-center">
                 <div
                   ref="throttleBaseRef"
-                  class="relative h-full w-[18px] touch-none cursor-ns-resize border border-simElementBorder bg-simInputBackground focus-visible:outline focus-visible:outline-1 focus-visible:outline-simActiveButton"
+                  class="relative h-full w-[18px] touch-none cursor-ns-resize border border-simElementBorder/75 bg-simInputBackground focus-visible:outline focus-visible:outline-1 focus-visible:outline-simActiveButton"
                   role="slider"
                   tabindex="0"
                   aria-label="Engine thrust"
@@ -116,7 +116,7 @@
                   <div
                     v-for="i in 10"
                     :key="'throttle-' + i"
-                    class="absolute left-[3px] right-[3px] h-px bg-panelBorder/40"
+                    class="absolute left-[3px] right-[3px] h-px bg-simElementBorder/40"
                     :style="{ bottom: `${i * 10}%` }"
                   ></div>
 
@@ -150,8 +150,8 @@
               class="flex min-h-fit flex-col items-center gap-1"
             >
               <div class="text-center text-[8px]">
-                <span class="block opacity-70">MIX</span>
-                <span class="block opacity-50">Mixture</span>
+                <span class="block text-mutedText">MIX</span>
+                <span class="block text-mutedText">Mixture</span>
                 <span class="block tabular-nums text-[10px] text-simActiveButton">
                   {{ percent(input.mixture) }}%
                 </span>
@@ -159,14 +159,14 @@
               <div class="relative flex min-h-fit flex-1 justify-center">
                 <div
                   ref="mixtureBaseRef"
-                  class="relative h-full w-[18px] touch-none cursor-ns-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                  class="relative h-full w-[18px] touch-none cursor-ns-resize overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                   @pointerdown="startMixtureDrag"
                 >
                   <!-- Tick Marks -->
                   <div
                     v-for="i in 10"
                     :key="'mixture-' + i"
-                    class="absolute left-[3px] right-[3px] h-px bg-panelBorder/40"
+                    class="absolute left-[3px] right-[3px] h-px bg-simElementBorder/40"
                     :style="{ bottom: `${i * 10}%` }"
                   ></div>
 
@@ -181,7 +181,7 @@
           </div>
 
           <div v-if="fuelOptions.length" class="flex shrink-0 flex-col gap-1">
-            <span class="text-[8px] tracking-[0.15em] opacity-60">FUEL SWITCH</span>
+            <span class="text-[8px] tracking-[0.15em] text-mutedText">FUEL SWITCH</span>
             <div
               class="grid gap-1"
               :style="{ gridTemplateColumns: `repeat(${fuelOptions.length}, minmax(0, 1fr))` }"
@@ -190,7 +190,7 @@
                 v-for="item in fuelOptions"
                 :key="`fuel-${item.id}`"
                 type="button"
-                class="h-5 min-w-0 border border-simElementBorder bg-panelHeaderBackground px-1 text-[9px]"
+                class="h-5 min-w-0 border border-simElementBorder/75 bg-panelHeaderBackground px-1 text-[9px]"
                 :class="{
                   'border-simActiveButton bg-simInputBackground text-simActiveButton': item.value,
                   'border-panelActive bg-simInputBackground text-panelActive': !item.value,
@@ -208,7 +208,7 @@
       </section>
 
       <section class="flex min-h-[140px] min-w-0 flex-col joystick-section p-1.5">
-        <h3 class="mb-1 border-b border-panelBorder pb-1 text-[9px] tracking-[0.18em] opacity-70">
+        <h3 class="mb-1 border-b border-simElementBorder/45 pb-1 text-[9px] tracking-[0.18em] text-mutedText">
           FLIGHT CONTROLS
         </h3>
         <div ref="flightContentRef" class="flex min-h-fit flex-1 flex-col gap-2 pt-1">
@@ -217,28 +217,28 @@
               class="grid w-fit max-w-full grid-cols-[auto_auto] grid-rows-[auto_auto] items-center justify-center gap-x-1 gap-y-0.5 text-[8px]"
             >
               <span class="col-start-2 text-center">
-                <span class="opacity-60">ELEV</span>
+                <span class="text-mutedText">ELEV</span>
                 <span class="ml-1 inline-block w-6 text-right tabular-nums text-simActiveButton">
                   {{ signedPercent(input.elevator) }}
                 </span>
-                <span class="ml-1 opacity-60">↑</span>
+                <span class="ml-1 text-mutedText">↑</span>
               </span>
               <span ref="ailLabelRef" class="row-start-2 text-right">
-                <span class="opacity-60">AIL</span>
+                <span class="text-mutedText">AIL</span>
                 <span class="ml-1 inline-block w-6 text-right tabular-nums text-simActiveButton">
                   {{ signedPercent(input.aileron) }}
                 </span>
-                <span class="ml-1 opacity-60">↔</span>
+                <span class="ml-1 text-mutedText">↔</span>
               </span>
               <div
                 ref="rightBaseRef"
-                class="relative col-start-2 row-start-2 aspect-square touch-none cursor-crosshair overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative col-start-2 row-start-2 aspect-square touch-none cursor-crosshair overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                 :style="{ width: `${stickSize}px` }"
                 @pointerdown="startRightDrag"
               >
-                <div class="absolute inset-x-0 top-1/2 h-px bg-panelBorder/50"></div>
-                <div class="absolute inset-y-0 left-1/2 w-px bg-panelBorder/50"></div>
-                <div class="absolute inset-[25%] border border-panelBorder/25"></div>
+                <div class="absolute inset-x-0 top-1/2 h-px bg-simElementBorder/50"></div>
+                <div class="absolute inset-y-0 left-1/2 w-px bg-simElementBorder/50"></div>
+                <div class="absolute inset-[25%] border border-simElementBorder/25"></div>
                 <div
                   class="absolute left-1/2 top-1/2 h-3 w-3 border border-secondary/40 bg-simActiveButton pointer-events-none"
                   :style="rightStickStyle"
@@ -250,10 +250,10 @@
           <!-- Rudder and trim share one row language: label left, slider right. -->
           <div ref="trimStackRef" class="flex w-full shrink-0 flex-col gap-1.5">
             <div class="flex w-full items-center gap-2 text-[8px]">
-              <span class="w-12 shrink-0 opacity-60">RUDDER</span>
+              <span class="w-12 shrink-0 text-mutedText">RUDDER</span>
               <div
                 ref="rudderBaseRef"
-                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                 @pointerdown="startRudderDrag"
               >
                 <div class="absolute top-0 bottom-0 left-1/2 w-px bg-simActiveButton/60"></div>
@@ -267,10 +267,10 @@
               </span>
             </div>
             <div class="flex w-full items-center gap-2 text-[8px]">
-              <span class="w-12 shrink-0 opacity-60">ELEV TRIM</span>
+              <span class="w-12 shrink-0 text-mutedText">ELEV TRIM</span>
               <div
                 ref="elevTrimRef"
-                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                 @pointerdown="startElevTrimDrag"
               >
                 <div class="absolute top-0 bottom-0 left-1/2 w-px bg-simActiveButton/60"></div>
@@ -284,10 +284,10 @@
               </span>
             </div>
             <div class="flex w-full items-center gap-2 text-[8px]">
-              <span class="w-12 shrink-0 opacity-60">AIL TRIM</span>
+              <span class="w-12 shrink-0 text-mutedText">AIL TRIM</span>
               <div
                 ref="ailTrimRef"
-                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                 @pointerdown="startAilTrimDrag"
               >
                 <div class="absolute top-0 bottom-0 left-1/2 w-px bg-simActiveButton/60"></div>
@@ -301,10 +301,10 @@
               </span>
             </div>
             <div class="flex w-full items-center gap-2 text-[8px]">
-              <span class="w-12 shrink-0 opacity-60">RUD TRIM</span>
+              <span class="w-12 shrink-0 text-mutedText">RUD TRIM</span>
               <div
                 ref="rudTrimRef"
-                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder bg-simInputBackground"
+                class="relative h-[14px] min-w-0 flex-1 touch-none cursor-ew-resize overflow-hidden border border-simElementBorder/75 bg-simInputBackground"
                 @pointerdown="startRudTrimDrag"
               >
                 <div class="absolute top-0 bottom-0 left-1/2 w-px bg-simActiveButton/60"></div>
@@ -983,7 +983,7 @@ onBeforeUnmount(() => {
 }
 
 .joystick-grid {
-  background-color: rgb(var(--color-panelBorder));
+  background-color: rgb(var(--color-simElementBorder) / 0.45);
 }
 
 .joystick-surface[data-translucent='true'],

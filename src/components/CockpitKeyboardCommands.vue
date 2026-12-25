@@ -65,7 +65,7 @@ const groups = computed(() => [
   >
     <section v-for="group in groups" :key="group.name" class="mb-1.5">
       <h3
-        class="border-b border-panelBorder py-0.5 text-[10px] uppercase tracking-wider opacity-70"
+        class="border-b border-simElementBorder/50 py-0.5 text-[10px] uppercase tracking-wider text-mutedText"
       >
         {{ group.name }}
       </h3>
@@ -92,7 +92,7 @@ const groups = computed(() => [
         </div>
       </dl>
     </section>
-    <p class="text-[10px] opacity-60">
+    <p class="text-[10px] text-mutedText">
       Flight control keys adjust values incrementally. F centers aileron and rudder only; elevator
       and trim remain unchanged.
     </p>
@@ -119,9 +119,9 @@ const groups = computed(() => [
   display: inline-block;
   min-width: 1.3em;
   padding: 0 4px;
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   border-bottom-width: 2px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: rgb(var(--color-simInputBackground));
   color: inherit;
   font: inherit;

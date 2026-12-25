@@ -215,7 +215,7 @@ onUnmounted(() => {
         <span :class="compact ? 'text-simActiveButton' : 'text-green-400'" aria-hidden="true"
           >●</span
         >
-        <span class="opacity-70">Signed in as</span>
+        <span class="text-mutedText">Signed in as</span>
         <strong class="min-w-0 truncate text-secondary">
           {{ userInfo?.name || 'Account user' }}
         </strong>
@@ -247,7 +247,7 @@ onUnmounted(() => {
         <h2 class="text-lg font-semibold text-secondary">Create an account</h2>
       </div>
       <label class="grid gap-1">
-        <span class="text-xs font-medium uppercase tracking-wider opacity-70">Your name</span>
+        <span class="text-xs font-medium uppercase tracking-wider text-mutedText">Your name</span>
         <input
           v-model="accountName"
           type="text"
@@ -272,7 +272,7 @@ onUnmounted(() => {
 
     <div v-else-if="flow === 'generated'" class="grid gap-3 text-center">
       <div>
-        <div class="text-xs font-medium uppercase tracking-[0.16em] opacity-70">
+        <div class="text-xs font-medium uppercase tracking-[0.16em] text-mutedText">
           Your account number
         </div>
         <div
@@ -291,7 +291,7 @@ onUnmounted(() => {
           </span>
         </div>
       </div>
-      <p class="text-xs opacity-70">
+      <p class="text-xs text-mutedText">
         Save this number, then finish setup. Your account has not been created yet.
       </p>
       <button type="button" class="account-button account-button-secondary" @click="copyNumber">
@@ -313,7 +313,7 @@ onUnmounted(() => {
         <h2 class="text-lg font-semibold text-secondary">Sign in</h2>
       </div>
       <label class="grid gap-1">
-        <span class="text-xs font-medium uppercase tracking-wider opacity-70">Account number</span>
+        <span class="text-xs font-medium uppercase tracking-wider text-mutedText">Account number</span>
         <input
           v-model="accountNumberInput"
           type="text"
@@ -336,7 +336,7 @@ onUnmounted(() => {
       </button>
     </form>
 
-    <p v-if="errorMessage" class="text-xs text-red-400" role="alert">{{ errorMessage }}</p>
+    <p v-if="errorMessage" class="text-xs text-warning" role="alert">{{ errorMessage }}</p>
   </div>
 </template>
 
@@ -344,13 +344,15 @@ onUnmounted(() => {
 .account-input {
   width: 100%;
   min-width: 0;
-  border: 1px solid rgb(var(--color-simElementBorder));
-  border-radius: 0.5rem;
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   background: rgb(var(--color-simInputBackground));
   padding: 0.625rem 0.75rem;
   color: rgb(var(--color-secondary));
   outline: none;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.2);
+  box-shadow:
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
   transition:
     border-color 150ms,
     background-color 150ms,
@@ -361,15 +363,15 @@ onUnmounted(() => {
   border-color: rgb(var(--color-panelActive));
   background: rgb(var(--color-simInputBackground));
   box-shadow:
-    inset 0 1px 2px rgb(0 0 0 / 0.2),
-    0 0 0 3px rgb(var(--color-panelActive) / 0.2);
+    inset 1px 1px 0 rgb(var(--color-panelActive) / 0.4),
+    inset -1px -1px 0 rgb(var(--color-panelActive) / 0.2);
 }
 
 .account-button {
   width: 100%;
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   min-height: 2.75rem;
-  border-radius: 0.5rem;
+  border-radius: 2px;
   padding: 0.625rem 1rem;
   cursor: pointer;
   color: rgb(var(--color-secondary));
@@ -395,8 +397,8 @@ onUnmounted(() => {
 .account-button-primary:not(:disabled) {
   border-color: rgb(var(--color-panelActive));
   background: rgb(var(--color-panelActive));
-  color: white;
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.22);
+  color: rgb(var(--color-onAccent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18);
 }
 
 .account-button-primary:not(:disabled):hover {
@@ -414,13 +416,12 @@ onUnmounted(() => {
 
 .account-link {
   justify-self: center;
-  color: rgb(var(--color-secondary));
-  opacity: 0.7;
+  color: rgb(var(--color-mutedText));
   text-align: center;
 }
 
 .account-link:hover {
-  opacity: 1;
+  color: rgb(var(--color-secondary));
 }
 
 .account-access--compact > div,
@@ -431,45 +432,45 @@ onUnmounted(() => {
 .account-access--compact .account-input {
   height: 1.25rem;
   border-radius: 0;
-  border-color: rgb(var(--color-simElementBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-simInputBackground));
   padding: 0 0.25rem;
   color: rgb(var(--color-secondary));
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-panelBorder)),
-    inset -1px -1px 0 rgb(var(--color-simElementBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-access--compact .account-input:focus {
   border-color: rgb(var(--color-panelActive));
   background: rgb(var(--color-simInputBackground));
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-panelBorder)),
-    inset -1px -1px 0 rgb(var(--color-simElementBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-access--compact .account-button {
   min-height: 1.25rem;
   border-radius: 0;
-  border-color: rgb(var(--color-panelBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-panelHeaderBackground));
   padding: 0 0.25rem;
   color: rgb(var(--color-secondary));
   font-size: inherit;
   font-weight: 500;
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-simElementBorder)),
-    inset -1px -1px 0 rgb(var(--color-panelBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-access--compact .account-button-primary:not(:disabled),
 .account-access--compact .account-button-secondary:not(:disabled) {
-  border-color: rgb(var(--color-panelBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-panelHeaderBackground));
   color: rgb(var(--color-secondary));
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-simElementBorder)),
-    inset -1px -1px 0 rgb(var(--color-panelBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-access--compact .account-button:not(:disabled):hover {
@@ -479,8 +480,8 @@ onUnmounted(() => {
 
 .account-access--compact .account-button:active:not(:disabled) {
   box-shadow:
-    inset -1px -1px 0 rgb(var(--color-simElementBorder)),
-    inset 1px 1px 0 rgb(var(--color-panelBorder));
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-access--compact .account-button:focus-visible,
@@ -489,14 +490,12 @@ onUnmounted(() => {
 }
 
 .account-access--compact .account-link {
-  color: rgb(var(--color-secondary));
+  color: rgb(var(--color-mutedText));
   line-height: 1.25rem;
-  opacity: 0.7;
 }
 
 .account-access--compact .account-link:hover {
   color: rgb(var(--color-panelActive));
-  opacity: 1;
 }
 
 .account-digit {

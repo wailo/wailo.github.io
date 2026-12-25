@@ -46,20 +46,20 @@ const CHIP = `${CHIP_BASE} h-5 px-1`
 // Layers get two lines: four columns are too narrow for one line of long labels.
 const LAYER_CHIP = `${CHIP_BASE} h-6 whitespace-normal px-0.5 text-[0.55rem] leading-[1.05]`
 const CHIP_IDLE =
-  'border-simElementBorder text-secondary hover:border-secondary/60 hover:bg-simInputBackground'
-const CHIP_ACTIVE = 'border-simActiveButton bg-simActiveButton text-primary'
+  'border-simElementBorder/75 text-secondary hover:border-secondary/60 hover:bg-simInputBackground'
+const CHIP_ACTIVE = 'border-panelActive bg-panelActive text-onAccent'
 
 // Numeric entry: the same frame as a chip, without the browser's spinners.
 const FIELD =
-  'h-4 min-w-0 flex-1 border border-simElementBorder bg-simInputBackground px-1 text-right tabular-nums text-secondary focus:border-simActiveButton focus:bg-simActiveButton/10 focus:outline-none disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
+  'h-4 min-w-0 flex-1 border border-simElementBorder/75 bg-simInputBackground px-1 text-right tabular-nums text-secondary focus:border-panelActive focus:bg-panelActive/10 focus:outline-none disabled:cursor-not-allowed [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none'
 
 // A section label, not a panel bar: quiet, ruled, never clickable.
 const SECTION =
-  'sticky top-0 z-10 flex h-5 min-w-0 items-center justify-between gap-1 border-t border-simElementBorder bg-panelContentBackground px-1 text-[0.6rem] uppercase tracking-[0.14em] text-secondary'
+  'sticky top-0 z-10 flex h-5 min-w-0 items-center justify-between gap-1 border-t border-simElementBorder/75 bg-panelContentBackground px-1 text-[0.6rem] uppercase tracking-[0.14em] text-secondary'
 
 // A sub-section inside a major area: quieter, no sticky, hairline only.
 const SUB_SECTION =
-  'mt-1 flex h-5 min-w-0 items-center justify-between gap-1 border-t border-simElementBorder/40 px-1 text-[0.55rem] uppercase tracking-[0.14em] text-secondary/70'
+  'mt-1 flex h-5 min-w-0 items-center justify-between gap-1 border-t border-simElementBorder/40 px-1 text-[0.55rem] uppercase tracking-[0.14em] text-mutedText'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -541,7 +541,7 @@ const placeAtThreshold = () => {
     <div class="flex h-5 min-w-0 items-center justify-between gap-1 px-1">
       <label
         v-if="airportOptions.length"
-        class="relative flex h-5 min-w-0 flex-1 cursor-pointer items-center border border-simElementBorder bg-simInputBackground text-secondary"
+        class="relative flex h-5 min-w-0 flex-1 cursor-pointer items-center border border-simElementBorder/75 bg-simInputBackground text-secondary"
       >
         <select
           class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-[0.6rem] uppercase tracking-wider outline-none"
@@ -619,7 +619,7 @@ const placeAtThreshold = () => {
         class="flex min-w-0 flex-col gap-1"
         title="Distance along the approach from the threshold in nautical miles. Pre-filled by the diagram target until edited."
       >
-        <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Dist</span>
+        <span class="text-[0.55rem] uppercase tracking-wider text-mutedText">Dist</span>
         <span class="flex min-w-0 items-center gap-1">
           <input
             v-model="distanceInput"
@@ -638,7 +638,7 @@ const placeAtThreshold = () => {
         class="flex min-w-0 flex-col gap-1"
         title="Lateral OFFSET in nautical miles from the extended centreline, positive to the right. Pre-filled by the diagram target until edited."
       >
-        <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Lat Ofs</span>
+        <span class="text-[0.55rem] uppercase tracking-wider text-mutedText">Lat Ofs</span>
         <span class="flex min-w-0 items-center gap-1">
           <input
             v-model="lateralInput"
@@ -656,7 +656,7 @@ const placeAtThreshold = () => {
         class="flex min-w-0 flex-col gap-1"
         title="Altitude OFFSET in feet, added to the glide-path altitude. 0 places the aircraft on the path."
       >
-        <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Alt Ofs</span>
+        <span class="text-[0.55rem] uppercase tracking-wider text-mutedText">Alt Ofs</span>
         <span class="flex min-w-0 items-center gap-1">
           <input
             v-model="altitudeInput"
@@ -674,7 +674,7 @@ const placeAtThreshold = () => {
         class="flex min-w-0 flex-col gap-1"
         title="Heading OFFSET in degrees from the final course, positive clockwise. Pre-filled by the diagram target until edited."
       >
-        <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Hdg Ofs</span>
+        <span class="text-[0.55rem] uppercase tracking-wider text-mutedText">Hdg Ofs</span>
         <span class="flex min-w-0 items-center gap-1">
           <input
             v-model="headingInput"
@@ -692,7 +692,7 @@ const placeAtThreshold = () => {
         class="flex min-w-0 flex-col gap-1"
         :title="`Target speed in knots. Defaults to ${defaultSpeedKt} kt until edited.`"
       >
-        <span class="text-[0.55rem] uppercase tracking-wider text-secondary/70">Spd</span>
+        <span class="text-[0.55rem] uppercase tracking-wider text-mutedText">Spd</span>
         <span class="flex min-w-0 items-center gap-1">
           <input
             v-model="speedInput"
@@ -797,7 +797,7 @@ const placeAtThreshold = () => {
               class="mx-1 h-2 w-2 shrink-0 rounded-full ring-2 transition-colors"
               :class="
                 selectedTarget === 'threshold'
-                  ? 'bg-simActiveButton ring-simActiveButton/30'
+                  ? 'bg-panelActive ring-panelActive/30'
                   : 'bg-secondary ring-panelContentBackground group-hover:ring-secondary/30'
               "
             />
@@ -817,7 +817,7 @@ const placeAtThreshold = () => {
         </span>
         <div class="relative flex h-7 items-center">
           <span
-            class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-simElementBorder"
+            class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-simElementBorder/75"
             aria-hidden="true"
           ></span>
           <div class="relative grid w-full grid-cols-5">
@@ -837,7 +837,7 @@ const placeAtThreshold = () => {
                   class="absolute h-0.5 w-3.5 transition-colors duration-100"
                   :class="
                     isSelected(row.distanceNm, slot.track)
-                      ? 'bg-simActiveButton'
+                      ? 'bg-panelActive'
                       : 'bg-secondary/40 group-hover:bg-secondary'
                   "
                   :style="{ transform: `rotate(${slot.track.rotation}deg)` }"
@@ -847,7 +847,7 @@ const placeAtThreshold = () => {
                   class="relative h-2 w-2 rounded-full ring-2 transition-transform duration-100"
                   :class="
                     isSelected(row.distanceNm, slot.track)
-                      ? 'bg-simActiveButton ring-simActiveButton/30'
+                      ? 'bg-panelActive ring-panelActive/30'
                       : 'bg-secondary ring-panelContentBackground group-hover:scale-125'
                   "
                   aria-hidden="true"

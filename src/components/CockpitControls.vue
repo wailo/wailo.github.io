@@ -17,7 +17,7 @@
         :aria-expanded="open"
       />
 
-      <span class="h-3 w-px bg-simElementBorder" aria-hidden="true"></span>
+      <span class="h-3 w-px bg-simElementBorder/75" aria-hidden="true"></span>
 
       <wButton
         button-label="AUDIO"
@@ -55,7 +55,7 @@
         class="h-5 w-5"
       />
 
-      <span class="h-3 w-px bg-simElementBorder" aria-hidden="true"></span>
+      <span class="h-3 w-px bg-simElementBorder/75" aria-hidden="true"></span>
 
       <wButton
         button-label="PFD"
@@ -105,14 +105,16 @@
 
     <div
       v-if="open"
-      class="mt-1 w-72 border border-panelBorder bg-panelContentBackground/95 p-1 shadow-lg"
+      class="cockpit-menu mt-1 w-72 border border-panelBorder bg-panelContentBackground p-1"
       role="dialog"
       aria-label="Cockpit display controls"
     >
-      <div class="mb-1 flex items-center justify-between border-b border-simElementBorder pb-1">
-        <span class="opacity-60">COCKPIT CONTROLS</span>
+      <div class="mb-1 flex items-center justify-between border-b border-simElementBorder/75 pb-1">
+        <span class="text-[9px] uppercase tracking-[0.16em] text-mutedText"
+          >COCKPIT CONTROLS</span
+        >
         <button
-          class="px-1 text-secondary hover:text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-panelActive"
+          class="px-1 text-secondary hover:text-panelActive focus-visible:outline focus-visible:outline-1 focus-visible:outline-panelActive"
           title="Close controls"
           @click="open = false"
         >
@@ -349,8 +351,16 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+.cockpit-menu {
+  box-shadow:
+    0 10px 24px rgb(0 0 0 / 0.35),
+    inset 0 1px 0 rgb(var(--color-panelBorder) / 0.2);
+}
+
 .control-group {
-  margin-top: 0.3rem;
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid rgb(var(--color-simElementBorder) / 0.35);
 }
 
 .group-caption {
@@ -366,10 +376,13 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  padding-left: 0.3rem;
+  border-left: 2px solid rgb(var(--color-panelActive));
   font-size: 9px;
+  line-height: 1.1;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  opacity: 0.6;
+  color: rgb(var(--color-mutedText));
 }
 
 .group-caption-side {
@@ -381,6 +394,6 @@ onBeforeUnmount(() => {
 .group-caption-state {
   font-size: 9px;
   letter-spacing: 0.12em;
-  opacity: 0.5;
+  color: rgb(var(--color-mutedText));
 }
 </style>

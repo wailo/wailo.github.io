@@ -5,14 +5,14 @@
     :aria-label="props.buttonIconOnly ? props.buttonLabel : undefined"
     :class="[
       'efis-button relative inline-flex min-w-0 items-center justify-center overflow-hidden text-ellipsis text-nowrap px-1',
-      'border border-panelBorder outline-none cursor-pointer font-medium',
+      'border border-simElementBorder/75 outline-none cursor-pointer font-medium',
       'active:translate-y-px focus-visible:outline focus-visible:outline-1 focus-visible:outline-panelActive',
       props.momentary
         ? 'bg-panelHeaderBackground text-secondary'
         : props.booleanStatus
           ? 'bg-panelHeaderBackground'
           : props.buttonState === true
-            ? 'bg-simActiveButton text-primary'
+            ? 'efis-button-on border-simActiveButton/70 bg-simActiveButton/15 text-simActiveButton'
             : 'bg-panelHeaderBackground text-secondary',
     ]"
     :aria-pressed="props.booleanStatus ? props.buttonState : undefined"
@@ -24,7 +24,7 @@
       aria-hidden="true"
       :class="[
         'pointer-events-none absolute inset-y-0 left-0 w-1',
-        props.buttonState ? 'bg-simActiveButton' : 'bg-panelBorder',
+        props.buttonState ? 'bg-simActiveButton' : 'bg-simElementBorder/45',
       ]"
     ></span>
     <span
@@ -118,14 +118,43 @@ const props = defineProps({
 }
 
 .efis-button {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-simElementBorder)),
-    inset -1px -1px 0 rgb(var(--color-panelBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
+}
+
+.efis-button:hover {
+  border-color: rgb(var(--color-panelActive) / 0.85);
+}
+
+.efis-button:focus-visible {
+  outline: 1px solid rgb(var(--color-panelActive));
+  outline-offset: 1px;
 }
 
 .efis-button:active {
   box-shadow:
-    inset -1px -1px 0 rgb(var(--color-simElementBorder)),
-    inset 1px 1px 0 rgb(var(--color-panelBorder));
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.25);
+}
+
+.efis-button.efis-button-on {
+  border-color: rgb(var(--color-simActiveButton) / 0.75);
+  color: rgb(var(--color-simActiveButton));
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--color-simActiveButton) / 0.28),
+    0 0 5px rgb(var(--color-simActiveButton) / 0.2);
+}
+
+.efis-button.efis-button-on:hover {
+  border-color: rgb(var(--color-simActiveButton));
+  filter: brightness(1.08);
 }
 </style>

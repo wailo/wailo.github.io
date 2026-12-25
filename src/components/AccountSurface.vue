@@ -25,8 +25,8 @@ const emit = defineEmits<{
 
 const licenceClass = computed(() => {
   if (props.licenceState === 'valid') return 'text-simActiveButton'
-  if (licenceNeedsAttention(props.licenceState)) return 'text-panelActive'
-  return 'opacity-70'
+  if (licenceNeedsAttention(props.licenceState)) return 'text-caution'
+  return 'text-mutedText'
 })
 </script>
 
@@ -36,25 +36,25 @@ const licenceClass = computed(() => {
          missing licence apart from a session the server no longer accepts. -->
     <dl class="grid gap-1">
       <div class="flex min-w-0 items-center justify-between gap-2">
-        <dt class="opacity-70">Licence</dt>
+        <dt class="text-mutedText">Licence</dt>
         <dd class="min-w-0 truncate" :class="licenceClass">
           {{ licenceLabel(props.licenceState) }}
         </dd>
       </div>
       <div class="flex min-w-0 items-center justify-between gap-2">
-        <dt class="opacity-70">Classroom</dt>
-        <dd class="opacity-70">{{ props.classroomOnline ? 'Online' : 'Offline' }}</dd>
+        <dt class="text-mutedText">Classroom</dt>
+        <dd class="text-mutedText">{{ props.classroomOnline ? 'Online' : 'Offline' }}</dd>
       </div>
     </dl>
 
-    <p v-if="props.licenceState === 'session-expired'" class="opacity-70">
+    <p v-if="props.licenceState === 'session-expired'" class="text-mutedText">
       Your session expired, so the licence cannot be checked. Sign in again to restore it.
     </p>
-    <p v-else-if="props.licenceState === 'unreachable'" class="opacity-70">
+    <p v-else-if="props.licenceState === 'unreachable'" class="text-mutedText">
       {{ props.licenceDetail || 'The licence check did not complete. Reload the simulator.' }}
     </p>
 
-    <p v-if="!props.accountAuthenticated" class="opacity-70">
+    <p v-if="!props.accountAuthenticated" class="text-mutedText">
       Sign in or create an account to join a classroom and save progress.
     </p>
 

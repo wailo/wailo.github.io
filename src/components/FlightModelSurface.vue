@@ -38,7 +38,7 @@ const emit = defineEmits<{
     <template #header-actions>
       <button
         type="button"
-        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
         title="Close flight model"
         aria-label="Close flight model"
         @click.stop="emit('close')"

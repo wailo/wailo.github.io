@@ -11,7 +11,7 @@
   >
     <div class="order-1 w-full">
       <div class="flex h-8 min-w-0 items-center gap-2 px-2">
-        <span :class="isOnline ? 'text-simActiveButton' : 'opacity-60'">●</span>
+        <span :class="isOnline ? 'text-simActiveButton' : 'text-mutedText'">●</span>
         <button
           class="shrink-0 text-xs"
           @click="isOnline ? disconnect() : connectToPeerJsServer(requestedRoomId)"
@@ -56,17 +56,17 @@
 
       <form
         v-if="!isOnline"
-        class="flex min-w-0 items-center gap-1 border-t border-simElementBorder p-2"
+        class="flex min-w-0 items-center gap-1 border-t border-simElementBorder/75 p-2"
         @submit.prevent="connectToPeerJsServer(requestedRoomId.trim())"
       >
-        <label for="classroom-session-id" class="shrink-0 opacity-60">SESSION ID</label>
+        <label for="classroom-session-id" class="shrink-0 text-mutedText">SESSION ID</label>
         <input
           id="classroom-session-id"
           v-model="requestedRoomId"
           type="text"
           autocomplete="off"
           placeholder="Enter or create a session"
-          class="h-6 min-w-0 flex-1 border border-simElementBorder bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
+          class="h-6 min-w-0 flex-1 border border-simElementBorder/75 bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
         />
         <button
           type="submit"
@@ -97,15 +97,15 @@
 
       <div v-if="connectionSettingsOpen" class="grid gap-1 bg-panelHeaderBackground p-2">
         <label v-if="!isInstructor && isOnline" class="flex h-5 min-w-0 items-center gap-1">
-          <span class="w-14 shrink-0 opacity-60">ID</span>
-          <span class="min-w-0 flex-1 truncate opacity-60">{{ selfPeerId }}</span>
+          <span class="w-14 shrink-0 text-mutedText">ID</span>
+          <span class="min-w-0 flex-1 truncate text-mutedText">{{ selfPeerId }}</span>
         </label>
         <label class="flex h-5 min-w-0 items-center gap-1">
-          <span class="w-14 shrink-0 opacity-60">CALLSIGN</span>
+          <span class="w-14 shrink-0 text-mutedText">CALLSIGN</span>
           <input
             v-model="displayname"
             placeholder="callsign"
-            class="min-w-0 flex-1 bg-primary pl-1 text-secondary border border-simElementBorder outline-none focus:border-panelActive"
+            class="min-w-0 flex-1 bg-primary pl-1 text-secondary border border-simElementBorder/75 outline-none focus:border-panelActive"
           />
         </label>
         <wButton
@@ -113,12 +113,12 @@
           id="connect"
           button-label="Disconnect"
           :button-state="true"
-          class="h-5 w-full border border-simElementBorder"
+          class="h-5 w-full border border-simElementBorder/75"
           :buttonClick="disconnect"
         />
         <button
           v-if="isInstructor && isOnline"
-          class="h-5 text-left opacity-70 hover:text-panelActive hover:opacity-100"
+          class="h-5 text-left text-mutedText hover:text-panelActive"
           @click="exportSession"
         >
           Export session
@@ -127,10 +127,10 @@
 
       <button
         v-if="!isInstructor && isOnline"
-        class="border border-simElementBorder"
+        class="border border-simElementBorder/75"
         :class="
           studentHandState === 'raised'
-            ? 'animate-pulse bg-simActiveButton text-primary'
+            ? 'animate-pulse border-caution bg-caution text-onAccent'
             : 'text-secondary'
         "
         @click="toggleHand"
@@ -141,21 +141,21 @@
 
     <section
       v-if="!isInstructor && currentAssignment"
-      class="grid gap-1 border border-simElementBorder p-2"
+      class="grid gap-1 border border-simElementBorder/75 p-2"
     >
       <div class="font-bold">Assigned: {{ currentAssignment.name }}</div>
       <div>Status: {{ currentAssignment.status }}</div>
       <div>Time remaining: {{ assignmentTimeRemaining }}</div>
       <div class="grid grid-cols-3 gap-1">
         <button
-          class="border border-simElementBorder"
+          class="border border-simElementBorder/75"
           :disabled="currentAssignment.status === 'running'"
           @click="startAssignedExercise"
         >
           Start exercise
         </button>
         <button
-          class="border border-simElementBorder"
+          class="border border-simElementBorder/75"
           :disabled="currentAssignment.status !== 'running'"
           @click="stopAssignedExercise"
         >
@@ -167,7 +167,7 @@
     <section
       v-if="isInstructor && isOnline"
       aria-label="Class commands"
-      class="class-command-bar relative order-4 flex min-h-7 shrink-0 flex-wrap items-center gap-1 border-t border-panelBorder bg-panelHeaderBackground px-2 py-1 text-secondary"
+      class="class-command-bar relative order-4 flex min-h-7 shrink-0 flex-wrap items-center gap-1 border-t border-simElementBorder/55 bg-panelHeaderBackground px-2 py-1 text-secondary"
     >
       <span class="command-scope">{{ selectedPeerIds.length ? `${selectedPeerIds.length} SELECTED` : 'ALL PEERS' }}</span>
       <button
@@ -175,7 +175,7 @@
         :disabled="!actionTargetIds.length"
         @click="openExercisePalette()"
       >
-        Assign exercise <kbd class="ml-1 opacity-70">A</kbd>
+        Assign exercise <kbd class="ml-1 text-mutedText">A</kbd>
       </button>
       <button
         class="command-button"
@@ -201,12 +201,12 @@
 
       <div
         v-if="batchMenuOpen"
-        class="fixed bottom-8 right-2 z-[60] min-w-36 bg-panelContentBackground p-1 shadow-lg ring-1 ring-panelBorder"
+        class="fixed bottom-8 right-2 z-[60] min-w-36 bg-panelContentBackground p-1 shadow-sm ring-1 ring-panelBorder"
       >
         <button class="menu-command" :disabled="!targetHaveAssignments" @click="unassignExercise">
-          Unassign <kbd class="float-right opacity-70">U</kbd>
+          Unassign <kbd class="float-right text-mutedText">U</kbd>
         </button>
-        <button class="menu-command" @click="openMessageComposer()">Message <kbd class="float-right opacity-70">M</kbd></button>
+        <button class="menu-command" @click="openMessageComposer()">Message <kbd class="float-right text-mutedText">M</kbd></button>
         <button class="menu-command" @click="exportSession">Export session</button>
       </div>
 
@@ -217,12 +217,12 @@
         @keydown.esc.stop.prevent="closeMessageComposer"
       >
         <div
-          class="flex w-80 max-w-[calc(100%-1rem)] items-center gap-1 bg-panelContentBackground p-2 shadow-lg ring-1 ring-panelBorder"
+          class="flex w-80 max-w-[calc(100%-1rem)] items-center gap-1 bg-panelContentBackground p-2 shadow-sm ring-1 ring-panelBorder"
         >
           <input
             ref="announcementInputRef"
             v-model.trim="announcement"
-            class="h-6 min-w-0 flex-1 border border-simElementBorder bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
+            class="h-6 min-w-0 flex-1 border border-simElementBorder/75 bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
             placeholder="Message selected peers..."
             @keyup.enter="sendAnnouncement"
           />
@@ -249,7 +249,7 @@
         <input
           ref="rosterSearchRef"
           v-model="rosterSearch"
-          class="h-5 min-w-20 flex-1 border border-simElementBorder bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
+          class="h-5 min-w-20 flex-1 border border-simElementBorder/75 bg-simInputBackground px-2 text-secondary outline-none focus:border-panelActive"
           placeholder="Search peers..."
           aria-label="Search peers"
           @keydown.esc.stop.prevent="clearRosterSearch"
@@ -321,7 +321,7 @@
                   <span class="min-w-0 truncate font-semibold text-panelActive">
                     {{ participant.peer.metadata.callsign || participant.peer.metadata.displayName || participant.peerId }}
                   </span>
-                  <span class="flex-1 text-[9px] uppercase tracking-wider opacity-50">— Peer details</span>
+                  <span class="flex-1 text-[9px] uppercase tracking-wider text-mutedText">— Peer details</span>
                   <button
                     class="command-button"
                     aria-label="Close peer details"
@@ -337,17 +337,17 @@
                 <dl
                   class="identity-fields grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-2 leading-tight"
                 >
-                  <dt class="opacity-50">NAME:</dt>
+                  <dt class="text-mutedText">NAME:</dt>
                   <dd class="truncate">
                     {{
                       participant.peer.metadata.name || participant.peer.metadata.displayName || '—'
                     }}
                   </dd>
-                  <dt class="opacity-50">CALLSIGN:</dt>
+                  <dt class="text-mutedText">CALLSIGN:</dt>
                   <dd class="truncate">{{ participant.peer.metadata.callsign || '—' }}</dd>
-                  <dt class="opacity-50">PEER ID:</dt>
+                  <dt class="text-mutedText">PEER ID:</dt>
                   <dd class="peer-identifier" :title="participant.peerId"><code>{{ participant.peerId }}</code></dd>
-                  <dt class="opacity-50">CONNECTION:</dt>
+                  <dt class="text-mutedText">CONNECTION:</dt>
                   <dd class="truncate">
                     {{ compactStatus(participant.peer.metadata.status) }} ·
                     {{ connectionAge(participant.peer) > 15 ? 'stale' : 'connected' }} ·
@@ -362,11 +362,11 @@
                       participant.peer.exercise.name
                     }}</span>
                     <span>· {{ compactExerciseStatus(participant.peer.exercise.status) }}</span>
-                    <span v-if="participant.peer.exercise.deadline" class="opacity-60">
+                    <span v-if="participant.peer.exercise.deadline" class="text-mutedText">
                       · due {{ formatAssignmentDeadline(participant.peer.exercise.deadline) }}
                     </span>
                   </div>
-                  <div v-else class="opacity-60">Unassigned</div>
+                  <div v-else class="text-mutedText">Unassigned</div>
                 </section>
                 <section class="peer-inspection-section">
                   <h4 class="inspection-label">Actions · this peer</h4>
@@ -418,7 +418,7 @@
                 </section>
                 </div>
                 <div
-                  class="roster-detail-history min-h-0 max-h-48 overflow-auto border-t border-simElementBorder px-2 pb-1"
+                  class="roster-detail-history min-h-0 max-h-48 overflow-auto border-t border-simElementBorder/75 px-2 pb-1"
                 >
                   <div
                     v-if="participant.peer.exercise"
@@ -504,10 +504,10 @@
                       </div>
                     </article>
                   </section>
-                  <div class="roster-history-heading pt-1 text-[9px] uppercase tracking-wider opacity-60">Progress history</div>
+                  <div class="roster-history-heading pt-1 text-[9px] uppercase tracking-wider text-mutedText">Progress history</div>
                   <div
                     v-if="!participant.peer.exercise?.checkpoints.length"
-                    class="py-1 opacity-50"
+                    class="py-1 text-mutedText"
                   >
                     &gt; [SYSTEM] No progress recorded.
                   </div>
@@ -517,7 +517,7 @@
                     class="history-entry grid grid-cols-[8ch_minmax(0,1fr)] gap-3 py-0.5 leading-tight"
                     :class="{ 'history-latest': index === (participant.peer.exercise?.checkpoints.length ?? 0) - 1 }"
                   >
-                    <span class="tabular-nums opacity-50">{{ formatCheckpointTime(checkpoint.timestamp) }}</span>
+                    <span class="tabular-nums text-mutedText">{{ formatCheckpointTime(checkpoint.timestamp) }}</span>
                     <span class="min-w-0 break-words">
                       {{ checkpoint.message }}
                     </span>
@@ -540,15 +540,15 @@
     @click.self="cancelExercisePalette"
     @keydown.esc.stop.prevent="cancelExercisePalette"
   >
-    <div class="w-1/2 min-w-80 border border-panelActive bg-panelContentBackground shadow-lg">
+    <div class="w-1/2 min-w-80 border border-panelActive bg-panelContentBackground shadow-sm">
       <div
-        class="border-b border-panelBorder bg-panelHeaderBackground px-2 py-1 font-bold text-secondary"
+        class="border-b border-simElementBorder/50 bg-panelHeaderBackground px-2 py-1 font-bold text-secondary"
       >
         ASSIGN · {{ exercisePaletteTargetIds.length }} TARGET{{
           exercisePaletteTargetIds.length === 1 ? '' : 'S'
         }}
       </div>
-      <div class="flex border-b border-simElementBorder px-2 py-1">
+      <div class="flex border-b border-simElementBorder/50 px-2 py-1">
         <span class="pr-2">&gt;</span>
         <input
           ref="exerciseSearchRef"
@@ -562,10 +562,10 @@
           v-model.number="exerciseMinutes"
           type="number"
           min="1"
-          class="h-5 w-10 border-b border-simElementBorder bg-transparent px-1 text-right text-secondary outline-none focus:border-panelActive"
+          class="h-5 w-10 border-b border-simElementBorder/75 bg-transparent px-1 text-right text-secondary outline-none focus:border-panelActive"
           title="Assignment deadline in minutes"
         />
-        <span class="pl-1 opacity-60">min</span>
+        <span class="pl-1 text-mutedText">min</span>
       </div>
       <div class="max-h-[50vh] overflow-auto py-1 font-panelFont">
         <button
@@ -574,7 +574,7 @@
           class="flex w-full gap-2 px-2 py-1 text-left"
           :class="
             index === exerciseResultIndex
-              ? 'bg-simActiveButton text-primary'
+              ? 'bg-panelActive text-onAccent'
               : 'text-secondary hover:bg-simInputBackground'
           "
           @mouseenter="exerciseResultIndex = index"
@@ -582,13 +582,13 @@
         >
           <span>{{ index === exerciseResultIndex ? '›' : ' ' }}</span>
           <span class="min-w-0 flex-1 truncate">{{ exercise.name }}</span>
-          <span class="opacity-60">{{ exercise.category }}</span>
+          <span class="text-mutedText">{{ exercise.category }}</span>
         </button>
         <div v-if="!exerciseResults.length" class="px-2 py-3 text-center text-secondary">
           NO MATCHES
         </div>
       </div>
-      <div class="border-t border-panelBorder px-2 py-1 text-secondary">
+      <div class="border-t border-simElementBorder/50 px-2 py-1 text-secondary">
         ↑↓/C-n/C-p · enter assign · esc cancel
       </div>
     </div>
@@ -599,7 +599,7 @@
     class="fixed inset-0 flex items-center justify-center bg-panelContentBackground"
     @click.self="() => (isQrPopupOpen = false)"
   >
-    <div class="bg-panelContentBackground p-6 rounded-lg shadow-lg w-min text-center">
+    <div class="w-min rounded-[2px] border border-panelBorder bg-panelContentBackground p-6 text-center">
       <!-- <vue-qr
         :text="myPeerId ? `${baseUrl}/#sim?roomId=${myPeerId}` : ''"
         :size="150"
@@ -615,14 +615,14 @@
 
       <button
         @click="copyToClipboard"
-        class="mt-4 px-4 py-2 bg-primary text-secondary border border-simElementBorder"
+        class="mt-4 px-4 py-2 bg-primary text-secondary border border-simElementBorder/75"
       >
         Copy
       </button>
 
       <button
         @click="() => (isQrPopupOpen = false)"
-        class="mt-4 px-4 py-2 bg-primary text-secondary border border-simElementBorder"
+        class="mt-4 px-4 py-2 bg-primary text-secondary border border-simElementBorder/75"
       >
         Close
       </button>
@@ -2365,7 +2365,7 @@ const trace = (text: string) => {
 .classroom-roster {
   container-type: inline-size;
   margin-top: 0.5rem;
-  border-top: 1px solid rgb(var(--color-panelBorder));
+  border-top: 1px solid rgb(var(--color-simElementBorder) / 0.5);
 }
 .roster-list {
   scrollbar-gutter: stable;
@@ -2375,12 +2375,12 @@ const trace = (text: string) => {
 .roster-detail-content {
   position: relative;
   margin: 0.125rem 0.5rem 0.625rem 1.25rem;
-  border: 3px double rgb(var(--color-simElementBorder));
+  border: 3px double rgb(var(--color-simElementBorder) / 0.45);
   background: rgb(var(--color-panelContentBackground));
 }
 .peer-window-header {
   background: rgb(var(--color-panelHeaderBackground));
-  border-bottom: 1px solid rgb(var(--color-simElementBorder));
+  border-bottom: 1px solid rgb(var(--color-simElementBorder) / 0.5);
 }
 .roster-detail-history {
   scrollbar-gutter: stable;
@@ -2398,8 +2398,8 @@ const trace = (text: string) => {
   z-index: 2;
   background: rgb(var(--color-panelContentBackground));
   font-size: inherit;
-  color: rgb(var(--color-secondary) / 0.75);
-  border-bottom: 1px solid rgb(var(--color-panelBorder));
+  color: rgb(var(--color-mutedText));
+  border-bottom: 1px solid rgb(var(--color-simElementBorder) / 0.5);
 }
 
 .peer-inspection-grid {
@@ -2414,23 +2414,23 @@ const trace = (text: string) => {
   font-size: 9px;
   letter-spacing: .06em;
   text-transform: uppercase;
-  opacity: .65;
+  color: rgb(var(--color-mutedText));
 }
-.inspection-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid rgb(var(--color-panelBorder)); }
+.inspection-label { margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid rgb(var(--color-simElementBorder) / 0.35); }
 .identity-fields { row-gap: 3px; }
 .identity-fields dd { white-space: normal; overflow-wrap: anywhere; }
-.identity-fields .peer-identifier { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .65; font-size: .9em; }
+.identity-fields .peer-identifier { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: rgb(var(--color-mutedText)); font-size: .9em; }
 .peer-identifier code { font: inherit; }
 .peer-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
 .peer-actions .command-button { min-width: 0; text-align: left; }
 .peer-actions .peer-disconnect { grid-column: 1 / -1; justify-self: start; margin-top: 4px; }
 .assignment-summary { line-height: 1.5; }
 .assignment-summary > span:first-child { margin-bottom: 3px; }
-.history-entry { opacity: .75; }
-.history-latest { opacity: 1; }
+.history-entry { color: rgb(var(--color-mutedText)); }
+.history-latest { color: rgb(var(--color-secondary)); }
 .history-latest > span:last-child { font-weight: 600; }
 .roster-history-heading { margin-bottom: 4px; }
-.class-command-bar { border-top: 2px solid rgb(var(--color-simElementBorder)); }
+.class-command-bar { border-top: 2px solid rgb(var(--color-simElementBorder) / 0.75); }
 .class-command-bar .command-scope { margin-right: 5px; }
 .class-command-bar .command-button, .peer-actions .command-button { text-transform: uppercase; }
 
@@ -2439,13 +2439,13 @@ const trace = (text: string) => {
 }
 
 .roster-primary-action {
-  @apply bg-panelActive px-2 text-white hover:bg-panelActive hover:text-white;
+  @apply bg-panelActive px-2 text-onAccent hover:bg-panelActive hover:text-onAccent;
 }
 
 /* Uniform command blocks; semantic colors are drawn from the existing palette. */
 .roster-detail .command-button {
   padding-inline: 6px;
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   border-radius: 0;
   background: transparent;
   color: rgb(var(--color-secondary) / .8);
@@ -2461,8 +2461,8 @@ const trace = (text: string) => {
   color: rgb(var(--color-simActiveButton));
 }
 .roster-detail .command-destructive {
-  border-color: rgb(var(--color-panelActive));
-  color: rgb(var(--color-panelActive));
+  border-color: rgb(var(--color-warning));
+  color: rgb(var(--color-warning));
 }
 .roster-detail .command-button:disabled { opacity: .3; }
 .roster-detail .command-button:enabled:hover {

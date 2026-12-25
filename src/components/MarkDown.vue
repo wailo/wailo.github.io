@@ -60,7 +60,7 @@
               rows="5"
             ></textarea>
             <div class="flex items-center justify-between gap-2">
-              <span class="opacity-60">
+              <span class="text-mutedText">
                 {{ card.interaction.answer.trim().length }} characters
               </span>
               <wButton
@@ -448,7 +448,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
   padding-left: 12px;
 }
 .markdown .demo-tour-row {
-  color: rgb(var(--color-secondary) / 0.7);
+  color: rgb(var(--color-mutedText));
 }
 .markdown .demo-tour-active {
   background: rgb(var(--color-simInputBackground));
@@ -469,7 +469,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
   border: 0;
 }
 .markdown .demo-takeoff-table th {
-  border-bottom: 1px solid rgb(var(--color-simElementBorder));
+  border-bottom: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-panelHeaderBackground));
   color: rgb(var(--color-secondary));
 }
@@ -507,7 +507,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
   justify-content: center;
   flex-direction: column;
   gap: 0.25rem;
-  opacity: 0.55;
+  color: rgb(var(--color-mutedText));
 }
 
 .prompt-transcript__empty small {
@@ -567,7 +567,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 .prompt-interaction__essay {
   width: 100%;
   resize: vertical;
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-simInputBackground));
   padding: 0.35rem;
   color: rgb(var(--color-secondary));
@@ -607,7 +607,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 }
 
 .markdown a {
-  color: rgb(var(--color-simActiveButton));
+  color: rgb(var(--color-panelActive));
   text-decoration: underline;
 }
 
@@ -637,7 +637,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
   width: 1.5em;
   flex-shrink: 0;
   content: counter(prompt-list) '.';
-  color: rgb(var(--color-simActiveButton));
+  color: rgb(var(--color-panelActive));
 }
 
 .markdown ul {
@@ -648,7 +648,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
   width: 1.1em;
   flex-shrink: 0;
   content: '+ ';
-  color: rgb(var(--color-simActiveButton));
+  color: rgb(var(--color-panelActive));
   font-weight: bold;
 }
 
@@ -662,8 +662,8 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 .markdown pre {
   margin: 0.25em 0;
   overflow: auto;
-  border: 1px solid rgb(var(--color-simElementBorder));
-  border-radius: 3px;
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   background: rgb(var(--color-simInputBackground));
   padding: 0.4em 0.5em;
 }
@@ -681,7 +681,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 
 .markdown th,
 .markdown td {
-  border: 1px dashed rgb(var(--color-panelBorder));
+  border: 1px dashed rgb(var(--color-simElementBorder) / 0.5);
   padding: 0.2em 0.3em;
   text-align: left;
 }
@@ -692,7 +692,7 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 }
 
 .markdown hr {
-  border-color: rgb(var(--color-panelBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.5);
 }
 
 .prompt-transcript ::-webkit-scrollbar {
@@ -706,10 +706,10 @@ defineExpose({ askQuestion, cancelPromptInteractions, reset, showLatest, waitFor
 
 .prompt-transcript ::-webkit-scrollbar-thumb {
   border-radius: 2px;
-  background: rgb(var(--color-panelBorder));
+  background: rgb(var(--color-simElementBorder) / 0.5);
 }
 
 .prompt-transcript ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--color-simElementBorder));
+  background: rgb(var(--color-simElementBorder) / 0.8);
 }
 </style>

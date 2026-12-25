@@ -1,7 +1,7 @@
 <template>
   <input
     type="number"
-    class="inset-input bg-simInputBackground border-l border-simElementBorder pl-1 h-full text-secondary"
+    class="inset-input bg-simInputBackground border-l border-simElementBorder/75 pl-1 h-full tabular-nums text-secondary outline-none transition-colors focus:border-panelActive focus:bg-panelActive/5"
     v-model="localValue"
     :min="inputMin"
     :max="inputMax"
@@ -76,7 +76,13 @@ function onBlur() {
 <style scoped>
 .inset-input {
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-panelBorder)),
-    inset -1px -1px 0 rgb(var(--color-simElementBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
+}
+
+.inset-input:focus {
+  box-shadow:
+    inset 1px 1px 0 rgb(var(--color-panelActive) / 0.45),
+    inset -1px -1px 0 rgb(var(--color-panelActive) / 0.25);
 }
 </style>

@@ -35,7 +35,7 @@
       </td>
       <td class="roster-progress" :title="progressTitle">
         <span class="progress-message">{{ latestCheckpoint?.message || (peer.exercise ? 'No progress' : '—') }}</span>
-        <time v-if="latestCheckpoint" class="ml-1 tabular-nums opacity-75" :datetime="checkpointDate.toISOString()">{{ checkpointTime }}</time>
+        <time v-if="latestCheckpoint" class="ml-1 tabular-nums text-mutedText" :datetime="checkpointDate.toISOString()">{{ checkpointTime }}</time>
       </td>
       <td>
         <button v-if="peer.handState === 'raised'" class="command-button attention-action hand-attention" :aria-label="`HANDSET: ${peer.metadata.callsign || peerId} needs attention, waiting ${handWaitTime}`" @click.stop="emit('openDetails', peerId)">
@@ -127,7 +127,7 @@ const exerciseStatusClass = computed(() => {
     case 'running': return 'text-secondary'
     case 'completed': return 'text-secondary'
     case 'error':
-    case 'overdue': return 'bg-panelActive text-white'
+    case 'overdue': return 'bg-warning text-onAccent'
     default: return 'text-secondary'
   }
 })
@@ -145,18 +145,18 @@ const exerciseStatusClass = computed(() => {
   align-items: center;
   gap: 4px;
   font-weight: bold;
-  border: 1px solid rgb(var(--color-panelActive));
-  background: rgb(var(--color-panelActive));
-  color: white;
+  border: 1px solid rgb(var(--color-caution));
+  background: rgb(var(--color-caution));
+  color: rgb(var(--color-onAccent));
 }
 .hand-wait { font-weight: normal; font-variant-numeric: tabular-nums; }
-.roster-expanded { border-bottom: 1px solid rgb(var(--color-simElementBorder)); }
+.roster-expanded { border-bottom: 1px solid rgb(var(--color-simElementBorder) / 0.5); }
 .classroom-roster-row > td { padding: 1px 4px; vertical-align: middle; height: 22px; }
-.assign-lesson { border: 1px solid rgb(var(--color-panelBorder)); }
+.assign-lesson { border: 1px solid rgb(var(--color-simElementBorder) / 0.75); }
 .assign-lesson:focus-visible { outline: 1px solid currentColor; }
 .progress-message { display: inline-block; max-width: calc(100% - 4em); vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .roster-progress { line-height: 1.2; }
-.attention-action { max-width: 100%; overflow: hidden; text-overflow: ellipsis; background: rgb(var(--color-panelActive)); color: white; }
+.attention-action { max-width: 100%; overflow: hidden; text-overflow: ellipsis; background: rgb(var(--color-caution)); color: rgb(var(--color-onAccent)); }
 
 .classroom-roster-row:focus-visible {
   outline: 1px solid rgb(var(--color-secondary));
@@ -176,7 +176,7 @@ const exerciseStatusClass = computed(() => {
 }
 
 .roster-primary-action {
-  @apply bg-panelActive px-2 text-white hover:bg-panelActive hover:text-white;
+  @apply bg-panelActive px-2 text-onAccent hover:bg-panelActive hover:text-onAccent;
 }
 
 .roster-exercise-status {

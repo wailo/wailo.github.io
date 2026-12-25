@@ -89,7 +89,7 @@ defineExpose({
     <template #header-actions>
       <button
         type="button"
-        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
         title="Close classroom"
         aria-label="Close classroom"
         @click.stop="emit('close')"
@@ -130,7 +130,7 @@ defineExpose({
           v-else-if="props.variant === 'panel'"
           class="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-3 py-4 text-center text-xs"
         >
-          <p class="opacity-70">
+          <p class="text-mutedText">
             Sign in to join a classroom, see who is online and save your progress.
           </p>
           <button type="button" class="account-cta" @click="openAccountTab">Open account</button>
@@ -156,13 +156,13 @@ defineExpose({
 
 <style scoped>
 .account-cta {
-  border: 1px solid rgb(var(--color-panelBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   background: rgb(var(--color-panelHeaderBackground));
   padding: 0.125rem 0.5rem;
   color: rgb(var(--color-secondary));
   box-shadow:
-    inset 1px 1px 0 rgb(var(--color-simElementBorder)),
-    inset -1px -1px 0 rgb(var(--color-panelBorder));
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.45),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
 }
 
 .account-cta:hover {

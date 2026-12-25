@@ -1,21 +1,21 @@
 <template>
   <div class="flex h-full min-h-0 w-full flex-col font-panelFont text-panelFont text-secondary">
-    <div class="flex h-7 shrink-0 items-center gap-1 border-b border-simElementBorder px-1">
+    <div class="flex h-7 shrink-0 items-center gap-1 border-b border-simElementBorder/75 px-1">
       <button
         v-for="mode in viewModes"
         :key="mode"
         class="h-5 px-2"
-        :class="viewMode === mode ? 'bg-panelActive text-primary' : 'bg-panelHeaderBackground'"
+        :class="viewMode === mode ? 'bg-panelActive text-onAccent' : 'bg-panelHeaderBackground'"
         @click="viewMode = mode"
       >
         {{ mode.toUpperCase() }}
       </button>
-      <span class="ml-auto truncate opacity-60">{{ ModuleTitle || 'NO LESSON SELECTED' }}</span>
+      <span class="ml-auto truncate text-mutedText">{{ ModuleTitle || 'NO LESSON SELECTED' }}</span>
     </div>
 
     <div v-if="viewMode === 'lessons'" class="flex min-h-0 flex-1 flex-col">
       <div
-        class="flex min-h-6 shrink-0 flex-wrap items-center gap-x-1 border-b border-simElementBorder px-1"
+        class="flex min-h-6 shrink-0 flex-wrap items-center gap-x-1 border-b border-simElementBorder/75 px-1"
       >
         <div class="flex items-center" role="group" aria-label="Filter lessons by source">
           <button
@@ -54,14 +54,14 @@
         </div>
       </div>
       <div
-        class="mx-1 my-0.5 flex h-5 shrink-0 items-center border border-simElementBorder px-1 focus-within:border-panelActive"
+        class="mx-1 my-0.5 flex h-5 shrink-0 items-center border border-simElementBorder/75 px-1 focus-within:border-panelActive"
       >
         <input
           v-model="lessonFilter"
           type="search"
           aria-label="Search lessons"
           placeholder="Search lessons…"
-          class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-secondary/50"
+          class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-mutedText"
         />
         <button
           v-if="libraryTab !== 'demo' && lessonAccountId"
@@ -74,12 +74,12 @@
           ↻
         </button>
       </div>
-      <div v-if="libraryTab === 'mine' && !lessonAccountId" class="p-2 opacity-70" role="status">
+      <div v-if="libraryTab === 'mine' && !lessonAccountId" class="p-2 text-mutedText" role="status">
         Sign in to create and save your own lessons. Demos are available without an account.
       </div>
       <div
         v-else-if="libraryTab !== 'demo' && libraryStatus === 'loading'"
-        class="px-2 py-1 opacity-60"
+        class="px-2 py-1 text-mutedText"
         role="status"
       >
         Loading your lessons…
@@ -93,7 +93,7 @@
           v-if="
             filteredLessons.length === 0 && (libraryTab !== 'mine' || libraryStatus === 'ready')
           "
-          class="p-2 opacity-60"
+          class="p-2 text-mutedText"
         >
           {{
             lessonFilter.trim() || libraryTab !== 'mine'
@@ -103,7 +103,7 @@
         </div>
         <section v-for="group in filteredLessonGroups" :key="group.category">
           <button
-            class="library-group flex h-5 w-full items-center px-1 text-left opacity-70"
+            class="library-group flex h-5 w-full items-center px-1 text-left text-mutedText"
             :aria-expanded="isLessonGroupOpen(group.category)"
             :title="`${completedLessonsIn(group.lessons)} of ${group.lessons.length} completed`"
             @click="toggleLessonGroup(group.category)"
@@ -143,7 +143,7 @@
                     class="shrink-0 text-simActiveButton text-xs"
                     >In progress</span
                   >
-                  <span v-if="libraryTab === 'all'" class="w-12 shrink-0 text-right opacity-40">{{
+                  <span v-if="libraryTab === 'all'" class="w-12 shrink-0 text-right text-mutedText">{{
                     lesson.recordId ? 'Custom' : 'Demo'
                   }}</span>
                 </button>
@@ -219,7 +219,7 @@
 
       <div
         v-if="lessonQueue.length"
-        class="mt-1 flex h-6 shrink-0 items-center gap-1 border-t border-simElementBorder px-1"
+        class="mt-1 flex h-6 shrink-0 items-center gap-1 border-t border-simElementBorder/75 px-1"
       >
         <span class="min-w-0 flex-1 truncate">{{ lessonQueue.length }} QUEUED</span>
         <button
@@ -237,29 +237,29 @@
 
     <div v-else-if="viewMode === 'run'" class="flex min-h-0 flex-1 flex-col p-1">
       <div
-        class="grid h-6 shrink-0 grid-cols-3 items-center border border-simElementBorder bg-panelHeaderBackground"
+        class="grid h-6 shrink-0 grid-cols-3 items-center border border-simElementBorder/75 bg-panelHeaderBackground"
       >
         <div class="flex min-w-0 items-center gap-1 px-1">
-          <span class="opacity-60">STATUS</span>
+          <span class="text-mutedText">STATUS</span>
           <span
             class="min-w-0 truncate font-medium"
-            :class="isScriptRunning ? 'text-panelActive' : 'text-secondary'"
+            :class="isScriptRunning ? 'text-simActiveButton' : 'text-secondary'"
           >
             {{ runStatus }}
           </span>
         </div>
-        <div class="flex min-w-0 items-center gap-1 border-l border-simElementBorder px-1">
-          <span class="opacity-60">ELAPSED</span>
+        <div class="flex min-w-0 items-center gap-1 border-l border-simElementBorder/75 px-1">
+          <span class="text-mutedText">ELAPSED</span>
           <span class="truncate font-medium text-secondary">{{ elapsedDisplay }}</span>
         </div>
-        <div class="flex min-w-0 items-center gap-1 border-l border-simElementBorder px-1">
-          <span class="opacity-60">AIRCRAFT</span>
+        <div class="flex min-w-0 items-center gap-1 border-l border-simElementBorder/75 px-1">
+          <span class="text-mutedText">AIRCRAFT</span>
           <span class="truncate font-medium text-secondary">{{ aircraftType }}</span>
         </div>
       </div>
 
       <div class="mt-1 min-h-0 flex-1 overflow-y-auto">
-        <div v-if="runEvents.length === 0" class="px-1 py-0.5 opacity-60">
+        <div v-if="runEvents.length === 0" class="px-1 py-0.5 text-mutedText">
           Run a lesson to see progress.
         </div>
         <div
@@ -267,7 +267,7 @@
           :key="event.id"
           class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-1 px-1 py-0.5 leading-tight hover:bg-simInputBackground/40"
         >
-          <span class="opacity-60">{{ event.time }}</span>
+          <span class="text-mutedText">{{ event.time }}</span>
           <span class="min-w-0">{{ event.message }}</span>
         </div>
       </div>
@@ -280,21 +280,21 @@
           ↻ RESTART
         </button>
         <button class="action-button" @click="viewMode = 'code'">CODE</button>
-        <span v-if="executionResult" class="ml-auto truncate opacity-60">{{
+        <span v-if="executionResult" class="ml-auto truncate text-mutedText">{{
           executionResult
         }}</span>
       </div>
     </div>
 
     <div v-else class="relative flex min-h-0 flex-1 flex-col">
-      <div class="shrink-0 border-b border-simElementBorder p-1">
+      <div class="shrink-0 border-b border-simElementBorder/75 p-1">
         <div class="flex flex-wrap items-center gap-1">
           <input
             v-model="ModuleTitle"
             aria-label="Lesson title"
             maxlength="200"
             placeholder="Lesson title"
-            class="min-w-24 flex-1 border border-simElementBorder bg-simInputBackground px-1"
+            class="min-w-24 flex-1 border border-simElementBorder/75 bg-simInputBackground px-1"
           />
           <template v-if="lessonAccountId">
             <button
@@ -325,19 +325,19 @@
           </template>
         </div>
         <details class="mt-1">
-          <summary class="cursor-pointer opacity-70">Learning objectives and category</summary>
+          <summary class="cursor-pointer text-mutedText">Learning objectives and category</summary>
           <label class="mt-1 block"
             >Category<input
               v-model="lessonCategory"
               maxlength="100"
-              class="ml-1 border border-simElementBorder bg-simInputBackground px-1"
+              class="ml-1 border border-simElementBorder/75 bg-simInputBackground px-1"
           /></label>
           <label class="mt-1 block"
             >Learning objectives<textarea
               v-model="lessonObjectives"
               maxlength="5000"
               rows="2"
-              class="block w-full resize-y border border-simElementBorder bg-simInputBackground p-1"
+              class="block w-full resize-y border border-simElementBorder/75 bg-simInputBackground p-1"
             />
           </label>
         </details>
@@ -352,7 +352,7 @@
                     ? 'Saved to your account'
                     : 'Local lesson')
           }}</span>
-          <span v-if="!lessonAccountId" class="opacity-60">· Sign in to save to your account.</span>
+          <span v-if="!lessonAccountId" class="text-mutedText">· Sign in to save to your account.</span>
           <button
             v-if="saveConflict"
             class="action-button"
@@ -374,11 +374,11 @@
       </div>
       <aside
         v-if="aiPanelOpen"
-        class="absolute bottom-9 right-1 top-1 z-30 flex w-[calc(100%-0.5rem)] max-w-md flex-col overflow-y-auto border border-panelBorder bg-panelContentBackground p-2 shadow-lg"
+        class="absolute bottom-9 right-1 top-1 z-30 flex w-[calc(100%-0.5rem)] max-w-md flex-col overflow-y-auto border border-panelBorder bg-panelContentBackground p-2 shadow-sm"
         aria-labelledby="lesson-generator-title"
       >
         <div
-          class="flex h-6 shrink-0 items-center justify-between border-b border-simElementBorder"
+          class="flex h-6 shrink-0 items-center justify-between border-b border-simElementBorder/75"
         >
           <span id="lesson-generator-title"
             >Generate a lesson <span class="ai-badge">AI</span></span
@@ -398,7 +398,7 @@
             id="ai-lesson-request"
             ref="aiPromptInput"
             v-model="aiPrompt"
-            class="min-h-24 resize-y border border-simElementBorder bg-simInputBackground p-1 text-secondary outline-none focus:border-panelActive"
+            class="min-h-24 resize-y border border-simElementBorder/75 bg-simInputBackground p-1 text-secondary outline-none focus:border-panelActive"
             placeholder="A beginner C172 lesson on maintaining altitude, with practice and a short quiz."
             @keydown.ctrl.enter.prevent="generateLesson"
             @keydown.meta.enter.prevent="generateLesson"
@@ -408,7 +408,7 @@
             <input v-model="aiIncludeCurrentCode" type="checkbox" :disabled="!code.trim()" />
             Use the current lesson as a starting point
           </label>
-          <p class="mt-2 opacity-60">Generate a draft, then review it before using it.</p>
+          <p class="mt-2 text-mutedText">Generate a draft, then review it before using it.</p>
 
           <div class="mt-auto flex gap-1 pt-1">
             <button
@@ -422,7 +422,7 @@
           </div>
           <div
             v-if="aiError"
-            class="mt-1 border border-panelActive p-1 text-panelActive"
+            class="mt-1 border border-warning p-1 text-warning"
             role="alert"
           >
             {{ aiError }}
@@ -433,7 +433,7 @@
           <div class="flex h-6 shrink-0 items-center justify-between">
             <span>Lesson draft</span>
             <span
-              :class="aiValidationIssues.length ? 'text-panelActive' : 'text-secondary'"
+              :class="aiValidationIssues.length ? 'text-warning' : 'text-secondary'"
               role="status"
             >
               {{
@@ -449,12 +449,12 @@
             ref="aiDraftPreview"
             tabindex="-1"
             aria-label="Generated lesson draft"
-            class="min-h-0 flex-1 overflow-auto border border-simElementBorder bg-simInputBackground p-1 text-secondary"
+            class="min-h-0 flex-1 overflow-auto border border-simElementBorder/75 bg-simInputBackground p-1 text-secondary"
             >{{ aiGeneratedCode }}</pre
           >
           <div
             v-if="aiValidationIssues.length"
-            class="max-h-20 overflow-auto border-x border-b border-panelActive p-1"
+            class="max-h-20 overflow-auto border-x border-b border-warning p-1 text-warning"
           >
             <div v-for="issue in aiValidationIssues" :key="issue">! {{ issue }}</div>
           </div>
@@ -477,7 +477,7 @@
           </div>
         </template>
       </aside>
-      <div class="flex h-8 shrink-0 items-center gap-1 border-t border-simElementBorder px-1">
+      <div class="flex h-8 shrink-0 items-center gap-1 border-t border-simElementBorder/75 px-1">
         <button
           class="action-button w-16 shrink-0"
           :disabled="!isScriptRunning && (codeErrorCount > 0 || loadingLesson)"
@@ -510,7 +510,7 @@
             >{{ codeErrorCount }} {{ codeErrorCount === 1 ? 'error' : 'errors' }}</span
           >
         </button>
-        <span v-else-if="executionResult" class="ml-auto truncate opacity-60">{{
+        <span v-else-if="executionResult" class="ml-auto truncate text-mutedText">{{
           executionResult
         }}</span>
       </div>
@@ -1479,13 +1479,13 @@ onUnmounted(() => {
   flex-shrink: 0;
   height: 1.25rem;
   padding-inline: 0.25rem;
-  opacity: 0.65;
+  color: rgb(var(--color-mutedText));
 }
 
 .library-filter[aria-pressed='true'],
 .library-action:hover:not(:disabled),
 .library-filter:hover {
-  opacity: 1;
+  color: rgb(var(--color-secondary));
 }
 
 .library-filter[aria-pressed='true'] {
@@ -1510,18 +1510,16 @@ onUnmounted(() => {
   min-width: 1.25rem;
   height: 1.1rem;
   padding-inline: 0.2rem;
-  color: rgb(var(--color-secondary));
+  color: rgb(var(--color-mutedText));
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-align: center;
-  opacity: 0.65;
 }
 
 .queue-action.is-queued,
 .queue-action:hover,
 .queue-action:focus-visible {
   color: rgb(var(--color-panelActive));
-  opacity: 1;
   outline: none;
 }
 
@@ -1533,15 +1531,13 @@ onUnmounted(() => {
 .row-action {
   min-width: 1.25rem;
   height: 1.1rem;
-  color: rgb(var(--color-secondary));
+  color: rgb(var(--color-mutedText));
   line-height: 1;
-  opacity: 0.65;
 }
 
 .row-action:hover,
 .row-action:focus-visible {
   color: rgb(var(--color-panelActive));
-  opacity: 1;
   outline: none;
 }
 
@@ -1552,15 +1548,26 @@ onUnmounted(() => {
 
 .action-button {
   height: 1.5rem;
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   background: rgb(var(--color-panelHeaderBackground));
   padding-inline: 0.5rem;
   color: rgb(var(--color-secondary));
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow:
+    inset 1px 1px 0 rgb(var(--color-simElementBorder) / 0.5),
+    inset -1px -1px 0 rgb(var(--color-simElementBorder) / 0.25);
+  transition:
+    border-color 0.12s ease,
+    background-color 0.12s ease,
+    color 0.12s ease;
 }
 
 .action-button:hover:not(:disabled),
 .action-button:focus-visible {
   border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-panelActive) / 0.12);
   outline: none;
 }
 
@@ -1571,16 +1578,17 @@ onUnmounted(() => {
 
 .action-button[aria-pressed='true'] {
   border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-panelActive) / 0.16);
   color: rgb(var(--color-panelActive));
 }
 
 .ai-badge {
-  border: 1px solid rgb(var(--color-simElementBorder));
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
   border-radius: 2px;
   padding: 0 0.2rem;
   font-size: 0.75em;
   line-height: 1.3;
-  opacity: 0.7;
+  color: rgb(var(--color-mutedText));
 }
 
 .diagnostic-button {

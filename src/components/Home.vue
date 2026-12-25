@@ -270,11 +270,12 @@ watch(
 .home-page {
   --paper: rgb(var(--color-simBackground));
   --ink: rgb(var(--color-secondary));
-  --blue: rgb(var(--color-secondary));
-  --rule: rgb(var(--color-simElementBorder));
-  --muted: rgb(var(--color-secondary) / 0.7);
+  --blue: rgb(var(--color-panelActive));
+  --rule: rgb(var(--color-panelBorder));
+  --muted: rgb(var(--color-mutedText));
   --button-bg: rgb(var(--color-panelActive));
   --button-hover: rgb(var(--color-panelActive) / 0.85);
+  --on-accent: rgb(var(--color-onAccent));
   color-scheme: light;
   height: 100dvh;
   overflow-y: auto;
@@ -453,7 +454,7 @@ h1 > span {
   gap: 48px;
   padding: 14px 20px;
   background: var(--button-bg);
-  color: white;
+  color: var(--on-accent);
   font-size: 14px;
   font-weight: 500;
   border: 1px solid var(--button-bg);
@@ -461,7 +462,7 @@ h1 > span {
 }
 .launch-link:hover {
   background: var(--button-hover);
-  color: white;
+  color: var(--on-accent);
 }
 .launch-link:focus-visible,
 summary:focus-visible {

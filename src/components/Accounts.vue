@@ -39,8 +39,8 @@ const handleLogout = () => {
 <template>
   <div class="w-full min-w-0 text-secondary">
     <div class="flex h-6 min-w-0 items-center gap-2 px-2 text-xs">
-      <span class="opacity-70">Account</span>
-      <span class="min-w-0 flex-1 truncate opacity-70">
+      <span class="text-mutedText">Account</span>
+      <span class="min-w-0 flex-1 truncate text-mutedText">
         {{ isLoggedIn ? accountName || 'ACCOUNT' : 'GUEST MODE' }}
       </span>
       <button
@@ -55,8 +55,8 @@ const handleLogout = () => {
     </div>
 
     <!-- Keep auth initialization mounted even when account controls are collapsed. -->
-    <div v-show="settingsOpen" class="border-b border-simElementBorder p-2">
-      <p v-if="!isLoggedIn" class="mb-2 text-xs opacity-70">
+    <div v-show="settingsOpen" class="border-b border-simElementBorder/75 p-2">
+      <p v-if="!isLoggedIn" class="mb-2 text-xs text-mutedText">
         Sign in or create an account to join a classroom and save progress.
       </p>
       <AccountAccess compact initial-view="choice" @login="handleLogin" @logout="handleLogout" />

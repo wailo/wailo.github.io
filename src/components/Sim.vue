@@ -18,18 +18,18 @@
 
         <div class="space-y-1">
           <div class="text-xs font-medium tracking-widest">Loading</div>
-          <div class="min-h-4 text-[10px] text-secondary/60">{{ loadingStatus }}</div>
+          <div class="min-h-4 text-[10px] text-mutedText">{{ loadingStatus }}</div>
         </div>
 
         <div class="h-px w-52 overflow-hidden bg-secondary/20">
           <div
-            class="h-full bg-secondary transition-[width] duration-150"
+            class="h-full bg-panelActive transition-[width] duration-150"
             :class="loadingProgress === null ? 'sim-loading-indeterminate' : ''"
             :style="loadingProgress === null ? undefined : { width: `${loadingProgress}%` }"
           ></div>
         </div>
 
-        <div v-if="loadingProgress !== null" class="text-[10px] tabular-nums text-secondary/50">
+        <div v-if="loadingProgress !== null" class="text-[10px] tabular-nums text-mutedText">
           {{ loadingProgress }}%
           <template v-if="loadingDownloadedBytes !== null && loadingTotalBytes !== null">
             · {{ formatMegabytes(loadingDownloadedBytes) }} /
@@ -54,6 +54,7 @@
         <!-- Panel 1 -->
         <Panel
           panel-id="cockpit"
+          translucent
           @click="focusCockpitCanvas"
           @header-dblclick="togglePanelMaximize"
           :status="simulationStatus"
@@ -149,7 +150,7 @@
               <template #header-actions>
                 <button
                   type="button"
-                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
                   title="Hide airflow"
                   aria-label="Hide airflow"
                   @click.stop="closeStagePanel('airflow')"
@@ -172,7 +173,7 @@
               <template #header-actions>
                 <button
                   type="button"
-                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+                  class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
                   title="Hide whiteboard"
                   aria-label="Hide whiteboard"
                   @click.stop="closeStagePanel('whiteboard')"
@@ -238,7 +239,7 @@
         <template #header-actions>
           <button
             type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
             title="Close flight data"
             aria-label="Close flight data"
             @click.stop="closePanel('realtime')"
@@ -293,7 +294,7 @@
         <template #header-actions>
           <button
             type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
             title="Close simulation"
             aria-label="Close simulation"
             @click.stop="closePanel('simulation')"
@@ -311,7 +312,7 @@
                 :buttonClick="() => input.setterFunc?.()"
                 :button-state="input?.inputValue as boolean"
                 :momentary="input.type === 'void'"
-                class="border border-simElementBorder"
+                class="border border-simElementBorder/75"
               />
 
               <!-- Everything else -->
@@ -325,11 +326,11 @@
                 :inputMin="input.min"
                 :inputMax="input.max"
                 :inputStep="input.step"
-                class="border border-simElementBorder"
+                class="border border-simElementBorder/75"
               />
               <label
                 v-else-if="input.type === 'enum' && input.enumValues"
-                class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder bg-simInputBackground text-secondary"
+                class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground text-secondary"
                 @click="openEnumPicker"
               >
                 <select
@@ -370,7 +371,7 @@
         <template #header-actions>
           <button
             type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
             title="Close autopilot"
             aria-label="Close autopilot"
             @click.stop="closePanel('autopilot')"
@@ -535,7 +536,7 @@
         <template #header-actions>
           <button
             type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
             title="Close console"
             aria-label="Close console"
             @click.stop="closePanel('prompt')"
@@ -572,7 +573,7 @@
         v-for="closedId in instructorClosedPanels"
         :key="closedId"
         type="button"
-        class="border border-simElementBorder px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
+        class="border border-simElementBorder/75 px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
         :title="`Show ${instructorPanelLabels[closedId] ?? closedId}`"
         @click="reopenInstructorPanel(closedId)"
       >
@@ -580,7 +581,7 @@
       </button>
       <button
         type="button"
-        class="border border-simElementBorder px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
+        class="border border-simElementBorder/75 px-1.5 uppercase tracking-wide hover:bg-panelActive/20"
         title="Show all closed panels"
         @click="reopenAllInstructorPanels()"
       >
@@ -2660,17 +2661,6 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
 </script>
 
 <style scoped>
-.enum-chevron {
-  display: flex;
-  width: 2.5rem;
-  flex: 0 0 2.5rem;
-  align-items: center;
-  justify-content: center;
-  border-left: 1px solid rgb(var(--color-simElementBorder));
-  color: rgb(var(--color-secondary));
-  pointer-events: none;
-}
-
 .sim-loading-overlay {
   font-family: 'Orbitron', sans-serif;
 }
@@ -2679,13 +2669,14 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
   display: grid;
   grid-template-columns: repeat(5, 0.375rem);
   gap: 0.375rem;
+  filter: drop-shadow(0 0 3px rgb(var(--color-panelActive) / 0.35));
 }
 
 .sim-loading-dot {
   width: 0.375rem;
   height: 0.375rem;
-  border-radius: 9999px;
-  background: rgb(var(--color-secondary));
+  border-radius: 1px;
+  background: rgb(var(--color-panelActive));
   opacity: 0.14;
   animation: sim-loading-scan 1.25s ease-in-out infinite;
 }

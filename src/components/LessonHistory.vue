@@ -1,6 +1,6 @@
 <template>
   <section
-    class="min-w-0 border-l border-simElementBorder pl-2 py-1 text-secondary"
+    class="min-w-0 border-l border-simElementBorder/75 pl-2 py-1 text-secondary"
     :aria-label="`${lesson.name} history`"
   >
     <div role="status">
@@ -17,7 +17,7 @@
       <details
         v-for="attempt in attempts"
         :key="attempt.id"
-        class="border-b border-simElementBorder py-1"
+        class="border-b border-simElementBorder/75 py-1"
       >
         <summary
           class="cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-secondary"

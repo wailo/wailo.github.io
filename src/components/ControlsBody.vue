@@ -86,7 +86,7 @@ onBeforeMount(() => {
 <template>
   <div class="w-full min-w-0 self-start">
     <div
-      class="sticky top-0 z-20 flex h-6 items-center border-b border-simElementBorder bg-panelHeaderBackground"
+      class="sticky top-0 z-20 flex h-6 items-center border-b border-simElementBorder/75 bg-panelHeaderBackground"
     >
       <span aria-hidden="true" class="px-1 text-secondary">/</span>
       <input
@@ -94,12 +94,12 @@ onBeforeMount(() => {
         type="search"
         placeholder="Filter controls"
         aria-label="Filter flight model controls"
-        class="min-w-0 flex-1 bg-transparent px-1 text-secondary outline-none placeholder:text-secondary/60"
+        class="min-w-0 flex-1 bg-transparent px-1 text-secondary outline-none placeholder:text-mutedText"
       />
       <button
         v-if="flightModelFilter"
         type="button"
-        class="h-full border-l border-simElementBorder px-2 text-secondary hover:bg-simInputBackground"
+        class="h-full border-l border-simElementBorder/75 px-2 text-secondary hover:bg-simInputBackground"
         title="Clear filter"
         aria-label="Clear filter"
         @click="flightModelFilter = ''"
@@ -108,7 +108,7 @@ onBeforeMount(() => {
       </button>
       <button
         type="button"
-        class="h-full border-l border-simElementBorder px-2 text-secondary hover:bg-simInputBackground"
+        class="h-full border-l border-simElementBorder/75 px-2 text-secondary hover:bg-simInputBackground"
         title="Collapse all categories"
         aria-label="Collapse all categories"
         @click="collapseAllFlightModelGroups"
@@ -117,7 +117,7 @@ onBeforeMount(() => {
       </button>
       <button
         type="button"
-        class="h-full border-l border-simElementBorder px-2 text-secondary hover:bg-simInputBackground"
+        class="h-full border-l border-simElementBorder/75 px-2 text-secondary hover:bg-simInputBackground"
         title="Expand all categories"
         aria-label="Expand all categories"
         @click="expandAllFlightModelGroups"
@@ -129,7 +129,7 @@ onBeforeMount(() => {
     <template v-for="[groupName, simGroup] in filteredGroupedSimProps" :key="groupName">
       <button
         type="button"
-        class="sticky top-6 z-10 grid h-5 w-full grid-cols-[1rem_minmax(0,1fr)_3rem] items-center border-b border-simElementBorder bg-panelHeaderBackground px-1 text-left font-bold text-secondary"
+        class="sticky top-6 z-10 grid h-5 w-full grid-cols-[1rem_minmax(0,1fr)_3rem] items-center border-b border-simElementBorder/75 bg-panelHeaderBackground px-1 text-left font-bold text-secondary"
         :aria-expanded="flightModelFilter !== '' || !collapsedFlightModelGroups.has(groupName)"
         @click="toggleFlightModelGroup(groupName)"
       >
@@ -159,12 +159,12 @@ onBeforeMount(() => {
           </span>
           <span
             aria-hidden="true"
-            class="min-w-3 flex-1 border-b border-dotted border-simElementBorder opacity-40"
+            class="min-w-3 flex-1 border-b border-dotted border-simElementBorder/75 opacity-40"
           ></span>
         </span>
         <label
           v-if="sim_prop.type === 'number'"
-          class="flightmodel-value flex min-w-0 items-stretch border border-simElementBorder bg-simInputBackground"
+          class="flightmodel-value flex min-w-0 items-stretch border border-simElementBorder/75 bg-simInputBackground"
         >
           <wInput
             type="number"
@@ -196,7 +196,7 @@ onBeforeMount(() => {
         <!-- Enum Input -->
         <label
           v-else-if="sim_prop.type === 'enum' && sim_prop.enumValues"
-          class="flightmodel-value enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder bg-simInputBackground"
+          class="flightmodel-value enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground"
           @click="openEnumPicker"
         >
           <select
@@ -225,7 +225,7 @@ onBeforeMount(() => {
 
     <div
       v-if="flightModelFilter && filteredGroupedSimProps.length === 0"
-      class="border-b border-simElementBorder p-3 text-center text-secondary"
+      class="border-b border-simElementBorder/75 p-3 text-center text-secondary"
     >
       No matching controls
     </div>

@@ -447,24 +447,54 @@ defineExpose({ reset })
   position: relative;
   z-index: 40;
   flex: 0 0 0.25rem;
-  background-color: transparent;
+  background-color: rgb(var(--color-panelHeaderBackground));
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .sim-split-layout :deep(.splitpanes--vertical > .splitpanes__splitter) {
-  border-left: 1px solid;
-  border-right: 1px solid;
-  @apply border-simElementBorder bg-panelHeaderBackground;
+  border-left: 1px solid rgb(var(--color-panelBorder));
+  border-right: 1px solid rgb(var(--color-panelBorder));
+  background-color: rgb(var(--color-panelHeaderBackground));
 }
 
 .sim-split-layout :deep(.splitpanes--horizontal > .splitpanes__splitter) {
-  border-top: 1px solid;
-  border-bottom: 1px solid;
-  @apply border-simElementBorder bg-panelHeaderBackground;
+  border-top: 1px solid rgb(var(--color-panelBorder));
+  border-bottom: 1px solid rgb(var(--color-panelBorder));
+  background-color: rgb(var(--color-panelHeaderBackground));
+}
+
+.sim-split-layout :deep(.splitpanes__splitter::after) {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background-color: rgb(var(--color-panelBorder) / 0.55);
+}
+
+.sim-split-layout :deep(.splitpanes--vertical > .splitpanes__splitter::after) {
+  width: 1px;
+  height: 14px;
+}
+
+.sim-split-layout :deep(.splitpanes--horizontal > .splitpanes__splitter::after) {
+  width: 14px;
+  height: 1px;
 }
 
 .sim-split-layout :deep(.splitpanes__splitter:hover),
 .sim-split-layout :deep(.splitpanes__splitter:focus-visible) {
-  @apply bg-simActiveButton;
+  border-color: rgb(var(--color-panelActive));
+  background-color: rgb(var(--color-panelActive));
+  outline: none;
+  box-shadow: 0 0 6px rgb(var(--color-panelActive) / 0.35);
+}
+
+.sim-split-layout :deep(.splitpanes__splitter:hover::after),
+.sim-split-layout :deep(.splitpanes__splitter:focus-visible::after) {
+  background-color: rgb(var(--color-onAccent));
 }
 
 .sim-split-layout :deep(.sim-panel-host-collapsed),

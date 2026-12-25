@@ -11,7 +11,7 @@
     <div ref="map3dContainer" class="map-3d" :class="{ 'map-3d--hidden': !visible }" />
     <div
       v-if="basemapError"
-      class="absolute left-2 top-2 z-10 bg-black/80 p-2 text-xs text-white"
+      class="absolute left-2 top-2 z-10 border border-warning bg-panelContentBackground p-2 text-xs text-warning"
       role="alert"
     >
       {{ basemapError }}
@@ -681,17 +681,15 @@ onUnmounted(() => {
 
   z-index: 100;
 
-  border-radius: 14px;
+  border-radius: 2px;
 
   overflow: hidden;
 
-  background: rgba(15, 23, 42, 0.78);
+  background: rgb(var(--color-panelHeaderBackground) / 0.94);
 
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgb(var(--color-panelBorder));
 
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-
-  backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgb(var(--color-panelBorder) / 0.45);
 }
 
 .nav-map {
@@ -716,22 +714,24 @@ onUnmounted(() => {
 }
 
 .nav-map-btn {
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 4px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   cursor: pointer;
-  color: white;
-  font-size: 18px;
-  background: rgba(0, 60, 136, 0.75);
-  backdrop-filter: blur(6px);
+  color: rgb(var(--color-secondary));
+  font-size: 14px;
+  line-height: 1;
+  background: rgb(var(--color-panelHeaderBackground) / 0.95);
   transition:
-    background 0.15s ease,
-    transform 0.12s ease;
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .nav-map-btn:hover {
-  background: rgba(0, 60, 136, 0.95);
-  transform: scale(1.05);
+  border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-panelActive) / 0.18);
+  color: rgb(var(--color-panelActive));
 }
 </style>

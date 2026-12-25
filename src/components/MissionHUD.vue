@@ -308,23 +308,24 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   min-height: 2.6rem;
   padding: 0.3rem 0.5rem;
   border: 1px solid rgb(var(--color-panelBorder));
-  border-radius: 0.35rem;
+  border-radius: 2px;
   background: rgb(var(--color-panelHeaderBackground));
   color: rgb(var(--color-secondary));
+  box-shadow: inset 0 1px 0 rgb(var(--color-panelBorder) / 0.18);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
   font-size: 0.65rem;
   line-height: 1.2;
 }
 
 .mission-hud[data-pending='true'] {
-  border-color: rgb(var(--color-panelActive));
-  box-shadow: 0 0 0 1px rgb(var(--color-panelActive) / 0.35);
+  border-color: rgb(var(--color-caution));
+  box-shadow: 0 0 0 1px rgb(var(--color-caution) / 0.25);
 }
 
 .mission-hud[data-attention='plots'] .mission-hud__console-card,
 .mission-hud[data-attention='console'] .mission-hud__console-card,
 .mission-hud[data-attention='instruments'] .mission-hud__console-card {
-  border-color: rgb(var(--color-panelActive) / 0.7);
+  border-color: rgb(var(--color-caution) / 0.7);
 }
 
 .mission-hud__console {
@@ -343,8 +344,8 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   min-width: 0;
   height: 1.9rem;
   padding: 0.05rem 0.4rem;
-  border: 1px solid rgb(var(--color-panelBorder));
-  border-radius: 0.25rem;
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   background: rgb(var(--color-panelContentBackground));
   color: rgb(var(--color-secondary));
   font: inherit;
@@ -366,15 +367,16 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 }
 
 .mission-hud__console-card--compact:hover {
-  border-color: rgb(var(--color-panelBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.75);
 }
 
 .mission-hud__more {
   flex: none;
   padding: 0.08rem 0.28rem;
-  border: 1px solid rgb(var(--color-panelActive) / 0.6);
-  border-radius: 0.2rem;
-  background: rgb(var(--color-panelActive) / 0.12);
+  border: 1px solid rgb(var(--color-caution) / 0.6);
+  border-radius: 2px;
+  background: rgb(var(--color-caution) / 0.12);
+  color: rgb(var(--color-caution));
   font-size: 0.48rem;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -384,7 +386,7 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   flex: none;
   font-size: 0.5rem;
   letter-spacing: 0.14em;
-  opacity: 0.55;
+  color: rgb(var(--color-mutedText));
 }
 
 .mission-hud__console-copy {
@@ -407,16 +409,16 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 }
 
 .mission-hud__console-text {
-  opacity: 0.65;
+  color: rgb(var(--color-mutedText));
 }
 
 .mission-hud__look {
   flex: none;
   padding: 0.12rem 0.38rem;
-  border: 1px solid rgb(var(--color-panelActive) / 0.8);
-  border-radius: 0.2rem;
-  background: rgb(var(--color-panelActive) / 0.12);
-  color: rgb(var(--color-secondary));
+  border: 1px solid rgb(var(--color-caution) / 0.8);
+  border-radius: 2px;
+  background: rgb(var(--color-caution) / 0.12);
+  color: rgb(var(--color-caution));
   font-size: 0.54rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -426,7 +428,7 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 
 @keyframes mission-hud-look {
   50% {
-    background: rgb(var(--color-panelActive) / 0.22);
+    background: rgb(var(--color-caution) / 0.22);
   }
 }
 
@@ -454,16 +456,16 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 999px;
-  background: rgb(var(--color-panelBorder));
+  background: rgb(var(--color-simElementBorder) / 0.45);
 }
 
 .mission-hud__lesson[data-state='running'] .mission-hud__lesson-dot {
   background: rgb(var(--color-simActiveButton));
-  box-shadow: 0 0 4px rgb(var(--color-simActiveButton) / 0.7);
+  box-shadow: 0 0 4px rgb(var(--color-simActiveButton) / 0.55);
 }
 
 .mission-hud__lesson[data-state='error'] .mission-hud__lesson-dot {
-  background: rgb(var(--color-panelActive));
+  background: rgb(var(--color-warning));
 }
 
 .mission-hud__button--icon {
@@ -479,7 +481,7 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 }
 
 .mission-hud__button:disabled:hover {
-  border-color: rgb(var(--color-panelBorder));
+  border-color: rgb(var(--color-simElementBorder) / 0.75);
 }
 
 .mission-hud__lesson-title {
@@ -496,7 +498,7 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   width: 1px;
   height: 1.1rem;
   margin: 0 0.15rem;
-  background: rgb(var(--color-panelBorder));
+  background: rgb(var(--color-simElementBorder) / 0.45);
 }
 
 .mission-hud__button {
@@ -506,8 +508,8 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   gap: 0.25rem;
   height: 1.5rem;
   padding: 0 0.32rem;
-  border: 1px solid rgb(var(--color-panelBorder));
-  border-radius: 0.25rem;
+  border: 1px solid rgb(var(--color-simElementBorder) / 0.75);
+  border-radius: 2px;
   background: rgb(var(--color-panelHeaderBackground));
   color: rgb(var(--color-secondary));
   font: inherit;
@@ -522,15 +524,15 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
 }
 
 .mission-hud__button[data-active='true'] {
-  border-color: rgb(var(--color-simActiveButton));
-  background: rgb(var(--color-simActiveButton) / 0.1);
+  border-color: rgb(var(--color-panelActive));
+  background: rgb(var(--color-panelActive) / 0.14);
   color: rgb(var(--color-secondary));
 }
 
 .mission-hud__button[data-pending='true'] {
-  border-color: rgb(var(--color-panelActive));
-  background: rgb(var(--color-panelActive) / 0.16);
-  color: rgb(var(--color-secondary));
+  border-color: rgb(var(--color-caution));
+  background: rgb(var(--color-caution) / 0.16);
+  color: rgb(var(--color-caution));
 }
 
 .mission-hud__button--classroom {
@@ -541,7 +543,7 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
   width: 0.35rem;
   height: 0.35rem;
   border-radius: 999px;
-  background: rgb(var(--color-panelBorder));
+  background: rgb(var(--color-simElementBorder) / 0.45);
 }
 
 .mission-hud__button--classroom[data-online='true'] .mission-hud__status-dot {

@@ -24,7 +24,7 @@
     <wInput
       v-if="textInput != null"
       :class="[
-        'bg-simInputBackground border-l border-simElementBorder pl-1 h-full text-secondary',
+        'bg-simInputBackground border-l border-simElementBorder/75 pl-1 h-full text-secondary',
         inputWidth,
       ]"
       :text-input="textInput as number"

@@ -1,26 +1,26 @@
 <template>
   <div class="flex h-full w-full min-h-0 flex-col text-secondary">
     <div
-      class="grid shrink-0 grid-cols-5 border-b border-simElementBorder bg-panelHeaderBackground"
+      class="grid shrink-0 grid-cols-5 border-b border-simElementBorder/75 bg-panelHeaderBackground"
     >
       <div class="px-2 py-1">
-        <span class="opacity-60">AOA</span>
+        <span class="text-mutedText">AOA</span>
         <span class="ml-2 text-simActiveButton">{{ angleOfAttack.toFixed(1) }}°</span>
       </div>
-      <div class="border-l border-simElementBorder px-2 py-1">
-        <span class="opacity-60">AIRSPEED</span>
+      <div class="border-l border-simElementBorder/75 px-2 py-1">
+        <span class="text-mutedText">AIRSPEED</span>
         <span class="ml-2 text-simActiveButton">{{ airspeed.toFixed(0) }} kt</span>
       </div>
-      <div class="border-l border-simElementBorder px-2 py-1">
-        <span class="opacity-60">PITCH</span>
+      <div class="border-l border-simElementBorder/75 px-2 py-1">
+        <span class="text-mutedText">PITCH</span>
         <span class="ml-2 text-simActiveButton">{{ pitchAngle.toFixed(1) }}°</span>
       </div>
-      <div class="border-l border-simElementBorder px-2 py-1">
-        <span class="opacity-60">GAMMA</span>
+      <div class="border-l border-simElementBorder/75 px-2 py-1">
+        <span class="text-mutedText">GAMMA</span>
         <span class="ml-2 text-simActiveButton">{{ gammaAngle.toFixed(1) }}°</span>
       </div>
-      <div class="border-l border-simElementBorder px-2 py-1">
-        <span class="opacity-60">FLAPS</span>
+      <div class="border-l border-simElementBorder/75 px-2 py-1">
+        <span class="text-mutedText">FLAPS</span>
         <span class="ml-2 text-simActiveButton">{{ flapDisplay }}</span>
       </div>
     </div>
@@ -172,7 +172,7 @@
       </svg>
 
       <svg
-        class="min-h-0 flex-1 border-t border-simElementBorder bg-panelContentBackground"
+        class="min-h-0 flex-1 border-t border-simElementBorder/75 bg-panelContentBackground"
         viewBox="0 0 800 260"
         role="img"
         :aria-label="`Live angle of attack versus lift coefficient plot. Current CL ${liftCoefficient.toFixed(2)} at ${angleOfAttack.toFixed(1)} degrees.`"
@@ -217,7 +217,7 @@
           :cx="liftChart.currentX"
           :cy="liftChart.currentY"
           r="4"
-          :class="stalling ? 'fill-panelActive stall-marker' : 'fill-simActiveButton'"
+          :class="stalling ? 'fill-warning stall-marker' : 'fill-simActiveButton'"
         />
 
         <text :x="liftChart.left" y="252" class="diagram-label">{{ liftChart.minAoa }}°</text>
@@ -617,7 +617,7 @@ const streamlines = computed(() => {
 }
 
 .separated-flow {
-  stroke: rgb(var(--color-panelActive));
+  stroke: rgb(var(--color-caution));
   stroke-dasharray: 5 3;
 }
 
@@ -632,16 +632,16 @@ const streamlines = computed(() => {
 }
 
 .stall-warning {
-  fill: rgb(var(--color-panelActive));
+  fill: rgb(var(--color-warning));
 }
 
 .stall-surface {
-  stroke: rgb(var(--color-panelActive));
+  stroke: rgb(var(--color-warning));
 }
 
 .vortex-line {
   fill: none;
-  stroke: rgb(var(--color-panelActive));
+  stroke: rgb(var(--color-warning));
   stroke-width: 1.5;
   stroke-dasharray: 4 3;
   vector-effect: non-scaling-stroke;
@@ -678,7 +678,7 @@ const streamlines = computed(() => {
 }
 
 .horizon-reference {
-  stroke: rgb(var(--color-simElementBorder));
+  stroke: rgb(var(--color-simElementBorder) / 0.75);
   stroke-width: 0.9;
   stroke-dasharray: 2 7;
   vector-effect: non-scaling-stroke;
@@ -742,14 +742,14 @@ const streamlines = computed(() => {
 }
 
 .stall-reference {
-  stroke: rgb(var(--color-panelActive));
+  stroke: rgb(var(--color-warning));
   stroke-width: 1;
   stroke-dasharray: 6 4;
   vector-effect: non-scaling-stroke;
 }
 
 .stall-label {
-  fill: rgb(var(--color-panelActive));
+  fill: rgb(var(--color-warning));
   font-family: monospace;
   font-size: 10px;
 }
@@ -762,7 +762,7 @@ const streamlines = computed(() => {
 
 .legend-frame {
   fill: rgb(var(--color-panelHeaderBackground));
-  stroke: rgb(var(--color-simElementBorder));
+  stroke: rgb(var(--color-simElementBorder) / 0.75);
   stroke-width: 1;
 }
 </style>

@@ -7,7 +7,7 @@
           v-model="searchQuery"
           type="text"
           placeholder="/ Search"
-          class="min-w-0 flex-1 text-secondary bg-simInputBackground border border-simElementBorder px-1 outline-none focus:border-panelActive"
+          class="min-w-0 flex-1 text-secondary bg-simInputBackground border border-simElementBorder/75 px-1 outline-none focus:border-panelActive"
           @focus="isFocused = true"
           @click="isFocused = true"
         />
@@ -31,10 +31,10 @@
       <div
         v-if="isDropdownVisible"
         ref="searchPaletteRef"
-        class="absolute left-0 right-0 top-6 z-30 max-h-64 overflow-auto border border-simElementBorder bg-panelContentBackground shadow-lg"
+        class="absolute left-0 right-0 top-6 z-30 max-h-64 overflow-auto border border-simElementBorder/75 bg-panelContentBackground shadow-sm"
       >
         <div
-          class="sticky top-0 z-10 flex min-h-6 bg-panelHeaderBackground justify-between items-center px-1 border-b border-simElementBorder"
+          class="sticky top-0 z-10 flex min-h-6 bg-panelHeaderBackground justify-between items-center px-1 border-b border-simElementBorder/75"
         >
           <div class="min-w-0 truncate">
             <span v-if="plotComposer" class="text-simActiveButton">
@@ -56,7 +56,7 @@
           >
             <span>{{ isPaletteGroupOpen(group.name) ? '▾' : '▸' }}</span>
             <span class="min-w-0 flex-1 truncate">{{ group.name }}</span>
-            <span class="opacity-60">{{ group.items.length }}</span>
+            <span class="text-mutedText">{{ group.items.length }}</span>
           </button>
 
           <div
@@ -66,7 +66,7 @@
           >
             <div class="min-w-0 flex-1 truncate text-secondary">
               {{ item.label }}
-              <span v-if="item.unit" class="opacity-60">({{ item.unit }})</span>
+              <span v-if="item.unit" class="text-mutedText">({{ item.unit }})</span>
             </div>
             <div class="flex h-full shrink-0 items-center justify-end gap-1">
               <wButton
@@ -107,11 +107,11 @@
 
         <div
           v-if="plotComposer"
-          class="sticky bottom-0 flex min-h-7 items-center gap-1 border-t border-simElementBorder bg-panelHeaderBackground px-1"
+          class="sticky bottom-0 flex min-h-7 items-center gap-1 border-t border-simElementBorder/75 bg-panelHeaderBackground px-1"
         >
           <span
             class="min-w-0 flex-1 truncate"
-            :class="plotSelectionUnits.length > 1 ? 'text-panelActive' : 'text-secondary'"
+            :class="plotSelectionUnits.length > 1 ? 'text-warning' : 'text-secondary'"
           >
             {{
               plotSelectionUnits.length > 1

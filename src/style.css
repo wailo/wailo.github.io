@@ -2,43 +2,55 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Dark mode colors (default) */
+/* Dark mode colors (default): the definitive original instrument palette.
+   Blue = primary interaction, green = operational activity, red = warnings
+   and important modes, orange = secondary/auxiliary states.
+   panelBorder is the frame border; simElementBorder aliases it so frame and
+   child borders always match in hue. */
+
 :root {
-  --color-primary: 25 25 25; /* #191919 */
-  --color-secondary: 214 214 214; /* #d6d6d6 */
-  --color-panelBorder: 44 44 44; /* #2c2c2c */
-  --color-panelHeaderBackground: 25 25 25; /* #191919 */
-  --color-panelStatusBackground: 223 228 226; /* #dfe4e2 */
-  --color-panelContentBackground: 0 0 0; /* #000000 */
-  --color-panelActive: 185 57 27;
-  --color-simElementBorder: 89 89 89; /* #595959 */
-  --color-simInputBackground: 25 25 25; /* #191919 */
-  --color-simBackground: 0 0 0; /* #000000 */
-  --color-simActiveButton: 27 185 94; /* #1bb95e */
+  --color-primary: 25 26 35; /* #191A23 recessed */
+  --color-secondary: 230 227 240; /* #E6E3F0 text */
+  --color-onAccent: 28 29 37; /* #1C1D25 background */
+  --color-panelBorder: 85 86 95; /* #55565F neutral dark grey */
+  --color-simElementBorder: var(--color-panelBorder);
+  --color-panelHeaderBackground: 34 35 47; /* #22232F panel */
+  --color-panelStatusBackground: 25 26 35; /* #191A23 recessed */
+  --color-statusText: 230 227 240; /* #E6E3F0 text */
+  --color-panelContentBackground: 25 26 35; /* #191A23 recessed */
+  --color-panelActive: 255 54 91; /* #FF365B red */
+  --color-simInputBackground: 25 26 35; /* #191A23 recessed */
+  --color-simBackground: 0 0 0; /* #000000 background */
+  --color-simActiveButton: 0 230 154; /* #00E69A green */
   --color-warning: 255 54 91; /* #FF365B red */
   --color-plotBlue: 82 133 255; /* #5285FF blue */
   --color-caution: 185 111 80; /* #B96F50 orange */
   --color-mode: 133 128 150; /* #858096 text muted */
+  --color-mutedText: 152 150 163; /* #9896A3 readable muted labels */
 }
 
-/* light mode colors */
+/* Light mode colors: the definitive precision instrument palette. */
 .light {
-  --color-primary: 228 230 230;
-  --color-secondary: 24 28 31;
-  --color-panelBorder: 142 148 150;
-  --color-panelHeaderBackground: 210 214 216;
-  --color-panelStatusBackground: 24 28 31;
-  --color-panelContentBackground: 238 240 240;
-  --color-panelActive: 185 57 27;
-  --color-simElementBorder: 24 28 31;
-  --color-simInputBackground: 200 205 207;
-  --color-simBackground: 238 240 240;
-  --color-simActiveButton: 185 57 27;
-  --color-warning: 229 47 80; /* #E52F50 red */
-  --color-plotBlue: 53 111 234; /* #356FEA blue */
-  --color-caution: 168 94 67; /* #A85E43 orange */
-  --color-mode: 119 116 130; /* #777482 text muted */
+  --color-primary: 222 220 216; /* #DEDCD8 recessed */
+  --color-secondary: 41 42 53; /* #292A35 text */
+  --color-onAccent: 243 241 237; /* #F3F1ED panel */
+  --color-panelBorder: 79 82 89; /* #4F5259 neutral dark grey */
+  --color-simElementBorder: var(--color-panelBorder);
+  --color-panelHeaderBackground: 243 241 237; /* #F3F1ED panel */
+  --color-panelStatusBackground: 222 220 216; /* #DEDCD8 recessed */
+  --color-statusText: 41 42 53; /* #292A35 text */
+  --color-panelContentBackground: 222 220 216; /* #DEDCD8 recessed */
+  --color-panelActive: 176 32 57; /* #B02039 red */
+  --color-simInputBackground: 222 220 216; /* #DEDCD8 recessed */
+  --color-simBackground: 232 231 227; /* #E8E7E3 background */
+  --color-simActiveButton: 0 102 71; /* #006647 green */
+  --color-warning: 176 32 57; /* #B02039 red */
+  --color-plotBlue: 28 79 184; /* #1C4FB8 blue */
+  --color-caution: 125 74 20; /* #7D4A14 orange */
+  --color-mode: 86 84 96; /* #565460 text muted */
+  --color-mutedText: 86 84 96; /* #565460 readable muted labels */
 }
+
 
 @font-face {
   font-family: 'Orbitron';
@@ -73,9 +85,9 @@
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color-scheme: dark;
+  color: rgb(var(--color-secondary));
+  background-color: rgb(var(--color-simBackground));
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -83,13 +95,17 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+.light {
+  color-scheme: light;
+}
+
 a {
   font-weight: 500;
-  color: #646cff;
+  color: rgb(var(--color-panelActive));
   text-decoration: inherit;
 }
 a:hover {
-  color: #535bf2;
+  color: rgb(var(--color-panelActive) / 0.85);
 }
 
 * {
@@ -109,6 +125,55 @@ body,
 /* Optional: Remove overflow if you have any extra spacing issues */
 body {
   overflow: hidden;
+  background-color: rgb(var(--color-simBackground));
+  color: rgb(var(--color-secondary));
+}
+
+::selection {
+  background: rgb(var(--color-panelActive) / 0.35);
+  color: rgb(var(--color-secondary));
+}
+
+/* Thin technical scrollbars shared by every instrument surface. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-panelBorder)) rgb(var(--color-panelContentBackground));
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgb(var(--color-panelContentBackground));
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--color-panelBorder));
+  border: 2px solid rgb(var(--color-panelContentBackground));
+  border-radius: 2px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--color-panelActive));
+}
+
+/* Shared select chevron for the engine-generated enum controls. */
+.enum-chevron {
+  display: flex;
+  width: 2.5rem;
+  flex: 0 0 2.5rem;
+  align-items: center;
+  justify-content: center;
+  border-left: 1px solid rgb(var(--color-panelBorder));
+  color: rgb(var(--color-secondary));
+  pointer-events: none;
+}
+
+select option {
+  background-color: rgb(var(--color-panelContentBackground));
+  color: rgb(var(--color-secondary));
 }
 
 /* #app {  
@@ -117,13 +182,3 @@ body {
   padding: 2rem;
   text-align: center;
 } */
-
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-}

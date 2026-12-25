@@ -2,7 +2,7 @@
   <div
     v-for="plot in plotList"
     :key="plot.id"
-    class="relative w-full min-h-0 flex-1 border-b border-simElementBorder last:border-b-0"
+    class="relative w-full min-h-0 flex-1 border-b border-simElementBorder/75 last:border-b-0"
   >
     <!-- Overlay -->
     <div
@@ -14,21 +14,21 @@
              from reaching that listener, or it closes the composer it opened. -->
         <button
           @click.stop="emit('editPlot', { plotId: plot.id, sourceIds: [...plot.sourceIds] })"
-          class="border border-simElementBorder bg-opacity-60 text-secondary text-xs px-0.5 py-0.5 rounded hover:bg-simInputBackground"
+          class="rounded-[2px] border border-simElementBorder/75 bg-opacity-60 px-0.5 py-0.5 text-secondary hover:border-panelActive hover:bg-simInputBackground"
           title="Add or remove series"
         >
           +
         </button>
         <button
           @click="resetPlot(plot.id)"
-          class="border border-simElementBorder bg-opacity-60 text-secondary text-xs px-0.5 py-0.5 rounded hover:bg-simInputBackground"
+          class="rounded-[2px] border border-simElementBorder/75 bg-opacity-60 px-0.5 py-0.5 text-secondary hover:border-panelActive hover:bg-simInputBackground"
         >
           ⟲
         </button>
 
         <button
           @click="emit('removePlotRequest', plot.id)"
-          class="border border-simElementBorder bg-opacity-60 text-secondary text-xs px-0.5 py-0.5 rounded hover:bg-simInputBackground"
+          class="rounded-[2px] border border-simElementBorder/75 bg-opacity-60 px-0.5 py-0.5 text-secondary hover:border-panelActive hover:bg-simInputBackground"
         >
           ✕
         </button>

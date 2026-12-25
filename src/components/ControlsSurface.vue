@@ -25,7 +25,7 @@ const emit = defineEmits<{
     <template #header-actions>
       <button
         type="button"
-        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-primary"
+        class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
         title="Close controls"
         aria-label="Close controls"
         @click.stop="emit('close')"
