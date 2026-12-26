@@ -2,12 +2,18 @@
   <input
     type="number"
     class="inset-input bg-simInputBackground border-l border-simElementBorder/75 pl-1 h-full tabular-nums text-secondary outline-none transition-colors focus:border-panelActive focus:bg-panelActive/5"
-    v-model="localValue"
+    :class="{ 'inset-input--editing': editing }"
+    :value="localValue"
     :min="inputMin"
     :max="inputMax"
     :step="inputStep"
+    :title="editing ? 'Enter to apply · Esc to cancel' : undefined"
+    @focus="onFocus"
+    @input="onInput"
     @change="onChange"
     @blur="onBlur"
+    @keydown.enter.prevent="onEnter"
+    @keydown.esc.prevent="onEscape"
   />
 </template>
 
@@ -37,39 +43,106 @@ const props = defineProps({
   },
 })
 
-// STRING while editing
-const localValue = ref(String(props.textInput ?? ''))
+function formatValue(value: unknown) {
+  return String(value ?? '')
+}
+
+// STRING while editing; live simulation updates pause until the draft is released.
+const localValue = ref(formatValue(props.textInput))
+const editing = ref(false)
+const dirty = ref(false)
+const committed = ref(false)
+
+function syncFromProp() {
+  localValue.value = formatValue(props.textInput)
+}
 
 watch(
   () => props.textInput,
   (newVal) => {
-    localValue.value = String(newVal ?? '')
+    if (editing.value) return
+    localValue.value = formatValue(newVal)
   },
 )
 
+function onFocus(event: FocusEvent) {
+  editing.value = true
+  dirty.value = false
+  committed.value = false
+  syncFromProp()
+  ;(event.currentTarget as HTMLInputElement | null)?.select()
+}
+
+function onInput(event: Event) {
+  const input = event.target as HTMLInputElement | null
+  localValue.value = input?.value ?? ''
+  dirty.value = true
+  editing.value = true
+  committed.value = false
+}
+
 function commitValue() {
-  // user cleared field -> restore previous valid value
+  if (!dirty.value) {
+    editing.value = false
+    syncFromProp()
+    return false
+  }
+
+  editing.value = false
+  dirty.value = false
+
+  // user cleared field -> restore current live value
   if (localValue.value === '') {
-    localValue.value = String(props.textInput ?? '')
-    return
+    committed.value = false
+    syncFromProp()
+    return false
   }
 
   const num = Number(localValue.value)
 
-  if (!isNaN(num) && num >= props.inputMin && num <= props.inputMax) {
+  if (!Number.isNaN(num) && num >= props.inputMin && num <= props.inputMax) {
     props.inputChange?.(num)
-  } else {
-    // invalid -> revert
-    localValue.value = String(props.textInput ?? '')
+    localValue.value = String(num)
+    committed.value = true
+    return true
   }
+
+  // invalid -> revert to current live value
+  committed.value = false
+  syncFromProp()
+  return false
 }
 
 function onChange() {
+  // Native change fires immediately for arrow/spinner steps and on blur for
+  // typed values; Enter is already handled by onEnter.
+  if (dirty.value) commitValue()
+}
+
+function onEnter() {
   commitValue()
 }
 
 function onBlur() {
-  commitValue()
+  if (dirty.value) {
+    commitValue()
+    committed.value = false
+  } else if (committed.value) {
+    // The native change event already committed this value; keep it visible
+    // until the next live prop refresh instead of snapping to a stale prop.
+    editing.value = false
+    committed.value = false
+  } else {
+    editing.value = false
+    syncFromProp()
+  }
+}
+
+function onEscape() {
+  editing.value = false
+  dirty.value = false
+  committed.value = false
+  syncFromProp()
 }
 </script>
 
@@ -84,5 +157,11 @@ function onBlur() {
   box-shadow:
     inset 1px 1px 0 rgb(var(--color-panelActive) / 0.45),
     inset -1px -1px 0 rgb(var(--color-panelActive) / 0.25);
+}
+
+.inset-input.inset-input--editing {
+  box-shadow:
+    inset 1px 1px 0 rgb(var(--color-panelActive) / 0.65),
+    inset -1px -1px 0 rgb(var(--color-panelActive) / 0.45);
 }
 </style>
