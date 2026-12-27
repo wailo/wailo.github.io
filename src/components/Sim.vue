@@ -35,6 +35,9 @@
             · {{ formatMegabytes(loadingDownloadedBytes) }} /
             {{ formatMegabytes(loadingTotalBytes) }} MB
           </template>
+          <template v-else-if="loadingDownloadedBytes !== null">
+            · {{ formatMegabytes(loadingDownloadedBytes) }} MB
+          </template>
         </div>
       </div>
     </div>
@@ -1305,9 +1308,12 @@ const updateLoadingStatus = (status: string) => {
   if (progressMatch) {
     const loaded = Number(progressMatch[1])
     const total = Number(progressMatch[2])
-    loadingProgress.value = total > 0 ? Math.round((loaded / total) * 100) : null
+    loadingProgress.value =
+      total > 0 ? Math.min(100, Math.max(0, Math.round((loaded / total) * 100))) : null
     loadingDownloadedBytes.value = loaded
-    loadingTotalBytes.value = total
+    // Servers can compress .data, so Content-Length may be smaller than the
+    // decompressed bytes read from the stream. Keep the byte display honest.
+    loadingTotalBytes.value = total > 0 && loaded <= total ? total : null
     loadingStatus.value = 'Downloading assets'
     return
   }
