@@ -55,7 +55,24 @@ const ASSETS = [
   },
 ]
 
-async function fetchAssetIdByName(name: string): Promise<{ id: number; digest: string }> {
+// Emscripten dynamic-link builds publish side modules such as
+// `libalut.so.0.1.0`; browsers fetch those alongside the main wasm binary.
+const SIDE_MODULE_PATTERN = /\.so(?:\.\d+)*$/
+const SIDE_MODULE_REFERENCE_PATTERN = /\b[A-Za-z0-9_+-]+\.so(?:\.\d+)*(?![A-Za-z0-9_.])/g
+
+interface ReleaseAsset {
+  id: number
+  name: string
+  digest: string
+}
+
+interface DownloadAsset {
+  asset: ReleaseAsset
+  dest: string
+  filename: string
+}
+
+async function fetchReleaseAssets(): Promise<ReleaseAsset[]> {
   const url = `https://api.github.com/repos/${OWNER}/${REPO}/releases/tags/${TAG}`
 
   const res = await fetch(url, {
@@ -70,12 +87,25 @@ async function fetchAssetIdByName(name: string): Promise<{ id: number; digest: s
   }
 
   const release = await res.json()
-  const asset = release.assets.find((a: any) => a.name === name)
-  if (!asset) {
-    throw new Error(`Asset not found: ${name}`)
-  }
+  return release.assets
+}
 
-  return { id: asset.id, digest: asset.digest }
+function findSideModuleAsset(
+  name: string,
+  releaseAssets: ReleaseAsset[],
+): ReleaseAsset | undefined {
+  const candidates = releaseAssets.filter(
+    (asset) =>
+      SIDE_MODULE_PATTERN.test(asset.name) &&
+      (asset.name === name ||
+        asset.name.startsWith(`${name}.`) ||
+        name.startsWith(`${asset.name}.`)),
+  )
+  return candidates.find((asset) => asset.name === name) ?? candidates[0]
+}
+
+function referencedSideModules(generatedJs: string): string[] {
+  return [...new Set(generatedJs.match(SIDE_MODULE_REFERENCE_PATTERN) ?? [])]
 }
 
 function downloadAssetById(assetId: number): Promise<import('http').IncomingMessage> {
@@ -132,44 +162,76 @@ function downloadAssetById(assetId: number): Promise<import('http').IncomingMess
   })
 }
 
+async function downloadAsset({ asset, dest, filename }: DownloadAsset) {
+  console.log(`⬇️ Downloading ${asset.name}...`)
+
+  const tempPath = join(__dirname, `temp_${asset.name}`)
+  const response = await downloadAssetById(asset.id)
+
+  if (response.statusCode !== 200) {
+    throw new Error(
+      `Failed to download ${asset.name}. Error: ${response.statusCode} ${response.statusMessage}`,
+    )
+  }
+
+  await pipeline(response, createWriteStream(tempPath))
+
+  // Verify Hash
+  const actualHash = createHash('sha256').update(readFileSync(tempPath)).digest('hex')
+
+  if (actualHash !== asset.digest.split(':')[1]) {
+    unlinkSync(tempPath)
+    throw new Error(`Hash mismatch for ${asset.name}!`)
+  }
+
+  if (!existsSync(dest)) {
+    mkdirSync(dest, { recursive: true })
+  }
+
+  renameSync(tempPath, join(dest, filename))
+  console.log(`✅ ${filename} verified and moved to ${dest}`)
+}
+
 async function run() {
   if (!GITHUB_TOKEN) {
     throw new Error('GITHUB_TOKEN environment variable is required')
   }
 
+  const releaseAssets = await fetchReleaseAssets()
+  const assetsByName = new Map(releaseAssets.map((asset) => [asset.name, asset]))
+
   for (const asset of ASSETS) {
     console.log(`🔍 Resolving ID for ${asset.name}...`)
+    const releaseAsset = assetsByName.get(asset.name)
+    if (!releaseAsset) {
+      throw new Error(`Asset not found: ${asset.name}`)
+    }
+    await downloadAsset({ asset: releaseAsset, dest: asset.dest, filename: asset.name })
+  }
 
-    const { id: assetId, digest: assetHash } = await fetchAssetIdByName(asset.name)
+  const downloads = new Map<string, DownloadAsset>()
+  for (const asset of releaseAssets) {
+    if (!SIDE_MODULE_PATTERN.test(asset.name)) continue
+    downloads.set(asset.name, { asset, dest: 'public', filename: asset.name })
+  }
 
-    const tempPath = join(__dirname, `temp_${asset.name}`)
-
-    console.log(`⬇️ Downloading ${asset.name}...`)
-
-    const response = await downloadAssetById(assetId)
-
-    if (response.statusCode !== 200) {
+  const generatedJs = readFileSync(
+    join(__dirname, '../src/wasm/generated/flightsimulator_exec.js'),
+    'utf8',
+  )
+  for (const name of referencedSideModules(generatedJs)) {
+    if (downloads.has(name)) continue
+    const asset = findSideModuleAsset(name, releaseAssets)
+    if (!asset) {
       throw new Error(
-        `Failed to download ${asset.name}. Error: ${response.statusCode} ${response.statusMessage}`,
+        `WASM release ${TAG} references side module "${name}" but publishes no matching asset`,
       )
     }
+    downloads.set(name, { asset, dest: 'public', filename: name })
+  }
 
-    await pipeline(response, createWriteStream(tempPath))
-
-    // Verify Hash
-    const actualHash = createHash('sha256').update(readFileSync(tempPath)).digest('hex')
-
-    if (actualHash !== assetHash.split(':')[1]) {
-      unlinkSync(tempPath)
-      throw new Error(`Hash mismatch for ${asset.name}!`)
-    }
-
-    if (!existsSync(asset.dest)) {
-      mkdirSync(asset.dest, { recursive: true })
-    }
-
-    renameSync(tempPath, join(asset.dest, asset.name))
-    console.log(`✅ ${asset.name} verified and moved to ${asset.dest}`)
+  for (const download of downloads.values()) {
+    await downloadAsset(download)
   }
 }
 

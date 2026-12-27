@@ -93,6 +93,8 @@ sw.*
 # binaries under public/ are fetched by `preinstall` from the pinned `wasmTag`.
 src/wasm/generated/
 public/flightsimulator_exec.*
+public/*.so
+public/*.so.*
 # Same Modelfile, synced to the server for `ollama create`
 backend/Modelfile
 

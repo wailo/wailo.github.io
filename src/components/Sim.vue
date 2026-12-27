@@ -2270,7 +2270,7 @@ onMounted(async () => {
     setStatus: updateLoadingStatus,
     monitorRunDependencies: monitorLoadingDependencies,
     locateFile: (path: string, prefix: string) => {
-      if (path.endsWith('.wasm') || path.endsWith('.data')) {
+      if (path.endsWith('.wasm') || path.endsWith('.data') || /\.so(?:\.\d+)*$/.test(path)) {
         // In Vite, files in /public are accessed via the root '/'
         // use import.meta.env.BASE_URL to handle subdirectories automatically
         const base = import.meta.env.BASE_URL // Usually '/'
