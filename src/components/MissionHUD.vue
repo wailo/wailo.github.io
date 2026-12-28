@@ -12,8 +12,6 @@ const props = withDefaults(
     consoleOpen?: boolean
     plotsOpen?: boolean
     autopilotOpen?: boolean
-    navOpen?: boolean
-    radioOpen?: boolean
     airportOpen?: boolean
     controlsOpen?: boolean
     joystickOpen?: boolean
@@ -33,8 +31,6 @@ const props = withDefaults(
     consoleOpen: true,
     plotsOpen: true,
     autopilotOpen: true,
-    navOpen: true,
-    radioOpen: true,
     airportOpen: false,
     controlsOpen: false,
     joystickOpen: false,
@@ -53,8 +49,6 @@ const emit = defineEmits<{
   (event: 'toggle-console'): void
   (event: 'toggle-plots'): void
   (event: 'toggle-autopilot'): void
-  (event: 'toggle-nav'): void
-  (event: 'toggle-radio'): void
   (event: 'toggle-airport'): void
   (event: 'toggle-controls'): void
   (event: 'toggle-joystick'): void
@@ -225,26 +219,6 @@ const lessonLabel = computed(() => props.lessonTitle || 'lesson')
         @click.stop="emit('toggle-autopilot')"
       >
         A/P
-      </button>
-      <button
-        type="button"
-        class="mission-hud__button"
-        :data-active="navOpen ? 'true' : 'false'"
-        :aria-pressed="navOpen"
-        aria-label="Toggle navigation"
-        @click.stop="emit('toggle-nav')"
-      >
-        NAV
-      </button>
-      <button
-        type="button"
-        class="mission-hud__button"
-        :data-active="radioOpen ? 'true' : 'false'"
-        :aria-pressed="radioOpen"
-        aria-label="Toggle radio"
-        @click.stop="emit('toggle-radio')"
-      >
-        RADIO
       </button>
 
       <span class="mission-hud__divider" aria-hidden="true"></span>

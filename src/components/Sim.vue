@@ -50,8 +50,6 @@
       :pilot-console-open="pilotConsoleOpen"
       :pilot-plots-open="pilotPlotsOpen"
       :pilot-autopilot-open="pilotAutopilotOpen"
-      :pilot-nav-open="pilotNavOpen"
-      :pilot-radio-open="pilotRadioOpen"
       :closed-panels="instructorClosedPanels"
       :stage-count="openStage.length"
     >
@@ -213,12 +211,6 @@
       <template #autopilot>
         <!-- Panel 5 -->
         <SurfaceHost surface="autopilot" />
-      </template>
-      <template #nav>
-        <SurfaceHost surface="nav" />
-      </template>
-      <template #radio>
-        <SurfaceHost surface="radio" />
       </template>
       <template #flightmodel>
         <!-- Panel 6 -->
@@ -392,7 +384,7 @@
         </template>
         <template #Autopilot>
           <div class="w-full h-full">
-            <div class="avionics-control-grid">
+            <div class="col-span-1 grid grid-cols-4 gap-1">
               <button-switch
                 v-if="sim_module_loaded"
                 v-for="(input, i) in autopilotControls"
@@ -407,164 +399,6 @@
                 :inputMax="input.targetCommand?.max"
                 :inputStep="input.targetCommand?.step"
               ></button-switch>
-            </div>
-          </div>
-        </template>
-      </Panel>
-    </SurfacePortal>
-
-    <SurfacePortal surface="nav">
-      <Panel
-        panel-id="nav"
-        @header-dblclick="togglePanelMaximize"
-        v-if="sim_module_loaded"
-        :status="navigationStatus"
-      >
-        <template #header-actions>
-          <button
-            type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
-            title="Close navigation"
-            aria-label="Close navigation"
-            @click.stop="closePanel('nav')"
-          >
-            ×
-          </button>
-        </template>
-        <template #Nav>
-          <div class="w-full h-full">
-            <div class="avionics-control-grid">
-              <template v-for="input in navigationControls" :key="input.id">
-                <label
-                  v-if="input.type === 'enum' && input.enumValues"
-                  class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground text-secondary"
-                  @click="openEnumPicker"
-                >
-                  <span class="flex min-w-0 flex-1 items-center truncate pl-1 font-medium">
-                    {{ input.label }}
-                  </span>
-                  <select
-                    class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
-                    :aria-label="input.label"
-                    :value="input.inputValue"
-                    @change="
-                      (e) => {
-                        const value = (e.target as HTMLSelectElement).value
-                        const selected = input.enumValues?.find(
-                          (v) => String(v.enumValue) === value,
-                        )
-                        input.setterFunc?.(selected?.enumValue)
-                      }
-                    "
-                  >
-                    <option
-                      v-for="value in input.enumValues"
-                      :key="value.enumName"
-                      :value="String(value.enumValue)"
-                    >
-                      {{ value.enumName }}
-                    </option>
-                  </select>
-                  <span class="enum-chevron" aria-hidden="true">⌄</span>
-                </label>
-                <wButton
-                  v-else-if="['boolean', 'void'].includes(input.type)"
-                  :buttonLabel="input.label"
-                  :buttonClick="() => input.setterFunc?.()"
-                  :button-state="input.inputValue as boolean"
-                  :momentary="input.type === 'void'"
-                  class="border border-simElementBorder/75"
-                />
-                <ButtonSwitch
-                  v-else-if="['string', 'number'].includes(input.type)"
-                  :buttonLabel="input.label"
-                  :textInput="input.inputValue"
-                  :inputChange="input.setterFunc"
-                  :inputMin="input.min"
-                  :inputMax="input.max"
-                  :inputStep="input.step"
-                  class="w-full"
-                />
-              </template>
-            </div>
-          </div>
-        </template>
-      </Panel>
-    </SurfacePortal>
-
-    <SurfacePortal surface="radio">
-      <Panel
-        panel-id="radio"
-        @header-dblclick="togglePanelMaximize"
-        v-if="sim_module_loaded"
-        :status="radioStatus"
-      >
-        <template #header-actions>
-          <button
-            type="button"
-            class="flex h-full flex-none items-center px-1.5 text-sm leading-none text-secondary hover:text-panelActive"
-            title="Close radio"
-            aria-label="Close radio"
-            @click.stop="closePanel('radio')"
-          >
-            ×
-          </button>
-        </template>
-        <template #Radio>
-          <div class="w-full h-full">
-            <div class="avionics-control-grid">
-              <template v-for="input in radioControls" :key="input.id">
-                <label
-                  v-if="input.type === 'enum' && input.enumValues"
-                  class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground text-secondary"
-                  @click="openEnumPicker"
-                >
-                  <span class="flex min-w-0 flex-1 items-center truncate pl-1 font-medium">
-                    {{ input.label }}
-                  </span>
-                  <select
-                    class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
-                    :aria-label="input.label"
-                    :value="input.inputValue"
-                    @change="
-                      (e) => {
-                        const value = (e.target as HTMLSelectElement).value
-                        const selected = input.enumValues?.find(
-                          (v) => String(v.enumValue) === value,
-                        )
-                        input.setterFunc?.(selected?.enumValue)
-                      }
-                    "
-                  >
-                    <option
-                      v-for="value in input.enumValues"
-                      :key="value.enumName"
-                      :value="String(value.enumValue)"
-                    >
-                      {{ value.enumName }}
-                    </option>
-                  </select>
-                  <span class="enum-chevron" aria-hidden="true">⌄</span>
-                </label>
-                <wButton
-                  v-else-if="['boolean', 'void'].includes(input.type)"
-                  :buttonLabel="input.label"
-                  :buttonClick="() => input.setterFunc?.()"
-                  :button-state="input.inputValue as boolean"
-                  :momentary="input.type === 'void'"
-                  class="border border-simElementBorder/75"
-                />
-                <ButtonSwitch
-                  v-else-if="['string', 'number'].includes(input.type)"
-                  class="w-full"
-                  :buttonLabel="input.label"
-                  :textInput="input.inputValue"
-                  :inputChange="input.setterFunc"
-                  :inputMin="input.min"
-                  :inputMax="input.max"
-                  :inputStep="input.step"
-                ></ButtonSwitch>
-              </template>
             </div>
           </div>
         </template>
@@ -766,8 +600,6 @@
       :console-open="pilotConsoleOpen"
       :plots-open="pilotPlotsOpen"
       :autopilot-open="pilotAutopilotOpen"
-      :nav-open="pilotNavOpen"
-      :radio-open="pilotRadioOpen"
       :airport-open="stageHas('airport')"
       :controls-open="stageHas('controls')"
       :joystick-open="stageHas('joystick')"
@@ -786,8 +618,6 @@
       @toggle-airflow="toggleAirflowPanel"
       @toggle-whiteboard="toggleWhiteboardPanel"
       @toggle-autopilot="toggleAutopilotPanel"
-      @toggle-nav="toggleNavPanel"
-      @toggle-radio="toggleRadioPanel"
       @toggle-airport="toggleAirportPanel"
       @toggle-controls="toggleControlsDrawer"
       @toggle-joystick="toggleJoystickDrawer"
@@ -1343,8 +1173,6 @@ const simFunctions = {
     pilotConsoleOpen.value = true
     pilotPlotsOpen.value = true
     pilotAutopilotOpen.value = true
-    pilotNavOpen.value = true
-    pilotRadioOpen.value = true
     instructorClosedPanels.value = []
     clearPilotAttention()
     promptAttention.value = false
@@ -1601,16 +1429,12 @@ const toggleStagePanel = (panel: StagePanel) => {
 const pilotConsoleOpen = ref(true)
 const pilotPlotsOpen = ref(true)
 const pilotAutopilotOpen = ref(true)
-const pilotNavOpen = ref(true)
-const pilotRadioOpen = ref(true)
 // Layout panels closed with their × button. Only the instructor layout uses
 // this list; the pilot layout toggles autopilot/console/plots through the
 // MissionHUD flags above, and each layout keeps its own close state.
 const instructorClosedPanels = ref<string[]>([])
 const instructorPanelLabels: Record<string, string> = {
   autopilot: 'Autopilot',
-  nav: 'Navigation',
-  radio: 'Radio',
   prompt: 'Console',
   realtime: 'Flight data',
   simulation: 'Simulation',
@@ -1639,8 +1463,6 @@ const closePanel = (panelId: string) => {
   if (maximizedPanelId.value === panelId) maximizedPanelId.value = null
   if (isPilotMode.value) {
     if (panelId === 'autopilot') pilotAutopilotOpen.value = false
-    else if (panelId === 'nav') pilotNavOpen.value = false
-    else if (panelId === 'radio') pilotRadioOpen.value = false
     else if (panelId === 'prompt') pilotConsoleOpen.value = false
     else if (panelId === 'realtime') pilotPlotsOpen.value = false
     return
@@ -1737,20 +1559,6 @@ const toggleAutopilotPanel = () => {
   }
 }
 
-const toggleNavPanel = () => {
-  pilotNavOpen.value = !pilotNavOpen.value
-  if (!pilotNavOpen.value && maximizedPanelId.value === 'nav') {
-    maximizedPanelId.value = null
-  }
-}
-
-const toggleRadioPanel = () => {
-  pilotRadioOpen.value = !pilotRadioOpen.value
-  if (!pilotRadioOpen.value && maximizedPanelId.value === 'radio') {
-    maximizedPanelId.value = null
-  }
-}
-
 const toggleAirportPanel = () => toggleStagePanel('airport')
 const toggleAirflowPanel = () => toggleStagePanel('airflow')
 const toggleWhiteboardPanel = () => toggleStagePanel('whiteboard')
@@ -1771,14 +1579,6 @@ const applyPilotView = (view: PilotViewOptions) => {
   if (view.autopilot !== undefined) {
     pilotAutopilotOpen.value = view.autopilot
     if (!view.autopilot && maximizedPanelId.value === 'autopilot') maximizedPanelId.value = null
-  }
-  if (view.nav !== undefined) {
-    pilotNavOpen.value = view.nav
-    if (!view.nav && maximizedPanelId.value === 'nav') maximizedPanelId.value = null
-  }
-  if (view.radio !== undefined) {
-    pilotRadioOpen.value = view.radio
-    if (!view.radio && maximizedPanelId.value === 'radio') maximizedPanelId.value = null
   }
   // Every overlay panel is a peer in the two-slot stage. Explicit flags open or
   // close their panel; a third open evicts the oldest.
@@ -1804,12 +1604,9 @@ const togglePanelMaximize = (panelId: string) => {
   maximizedPanelId.value = maximizedPanelId.value === canonicalId ? null : canonicalId
 }
 
-watch(
-  [pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen, pilotNavOpen, pilotRadioOpen],
-  () => {
-    void nextTick(() => dispatchCanvasResize())
-  },
-)
+watch([pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen], () => {
+  void nextTick(() => dispatchCanvasResize())
+})
 
 watch(
   () => openStage.value.join(','),
@@ -2358,32 +2155,6 @@ const groupedSimProps = computed(() =>
     }, {}),
 )
 
-const navigationControls = computed<SimulationProperties[]>(
-  () => groupedSimProps.value.Navigation ?? [],
-)
-const radioControls = computed<SimulationProperties[]>(() => groupedSimProps.value.Radio ?? [])
-
-const enumDisplayName = (control: SimulationProperties | undefined) => {
-  if (!control) return undefined
-  return control.enumValues?.find(
-    (value) => String(value.enumValue) === String(control.inputValue),
-  )?.enumName
-}
-
-const navigationStatus = computed(() => {
-  renderSignal.value
-  const mode = navigationControls.value.find((control) => control.id === 'fcu_mode')
-  return mode ? (enumDisplayName(mode) ?? '—') : 'Unavailable'
-})
-
-const radioStatus = computed(() => {
-  renderSignal.value
-  const ils = radioControls.value.find((control) => control.id === 'radio_nav_ils_active')
-  if (ils?.inputValue == null) return 'Unavailable'
-  const frequency = Number(ils.inputValue)
-  return Number.isFinite(frequency) ? (frequency / 100).toFixed(2) : '—'
-})
-
 const airportLayers = computed(() =>
   (groupedSimProps.value.airport ?? []).filter((layer) => layer.type === 'boolean'),
 )
@@ -2896,12 +2667,6 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
 </script>
 
 <style scoped>
-.avionics-control-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.25rem;
-}
-
 .sim-loading-overlay {
   font-family: 'Orbitron', sans-serif;
 }

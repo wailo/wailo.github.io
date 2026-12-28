@@ -10,8 +10,6 @@ export type SurfaceId =
   | 'realtime'
   | 'simulation'
   | 'autopilot'
-  | 'nav'
-  | 'radio'
   | 'flightmodel'
   | 'classroom'
   | 'learningmodules'

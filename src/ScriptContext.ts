@@ -60,8 +60,6 @@ export interface PilotViewOptions {
   console?: boolean
   plots?: boolean
   autopilot?: boolean
-  nav?: boolean
-  radio?: boolean
   airport?: boolean
   controls?: boolean
   joystick?: boolean
@@ -146,8 +144,6 @@ export interface ScriptContext<TProps extends ScriptSimProps = FlightModelSimPro
     (panelId: 'simulation', tabName: 'Simulation'): void
     (panelId: 'learning-modules', tabName: 'Learning-Modules'): void
     (panelId: 'autopilot', tabName: 'Autopilot'): void
-    (panelId: 'nav', tabName: 'Nav'): void
-    (panelId: 'radio', tabName: 'Radio'): void
     (panelId: 'flight-model', tabName: 'Controls' | 'Joystick' | 'Airport' | 'Reposition'): void
     (panelId: 'classroom', tabName: 'Classroom'): void
     (panelId: 'prompt', tabName: 'Console' | 'whiteboard'): void

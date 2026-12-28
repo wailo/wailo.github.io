@@ -87,31 +87,6 @@
                   </template>
                 </Splitpanes>
               </template>
-              <template v-else-if="panel.id === 'autopilot'">
-                <Splitpanes
-                  class="sim-avionics-row"
-                  :data-active-layout="layout"
-                  :data-panel-revision="panelRevision"
-                  :push-other-panes="false"
-                  :maximize-panes="false"
-                  @resize="notifyResize"
-                >
-                  <Pane
-                    v-for="avionic in avionicsPanels"
-                    :key="avionic.id"
-                    :size="avionic.size"
-                    :min-size="avionic.visible ? AVIONIC_MIN_SIZE : 0"
-                    :max-size="avionic.visible ? 100 : 0"
-                  >
-                    <div
-                      class="sim-panel-host h-full w-full"
-                      :class="{ 'sim-panel-host-collapsed': !avionic.visible }"
-                    >
-                      <slot :name="avionic.id"></slot>
-                    </div>
-                  </Pane>
-                </Splitpanes>
-              </template>
               <slot v-else :name="panel.id"></slot>
             </div>
           </Pane>
@@ -136,7 +111,6 @@ type PanelId =
   | 'flightmodel'
   | 'classroom'
   | 'prompt'
-type AvionicsPanelId = 'autopilot' | 'nav' | 'radio'
 
 type PanelDefinition = { id: PanelId; min?: number; max?: number }
 type ColumnDefinition = { min?: number; panels: PanelDefinition[] }
@@ -150,8 +124,6 @@ const props = withDefaults(
     pilotConsoleOpen?: boolean
     pilotPlotsOpen?: boolean
     pilotAutopilotOpen?: boolean
-    pilotNavOpen?: boolean
-    pilotRadioOpen?: boolean
     stageCount?: number
     closedPanels?: string[]
   }>(),
@@ -160,8 +132,6 @@ const props = withDefaults(
     pilotConsoleOpen: true,
     pilotPlotsOpen: true,
     pilotAutopilotOpen: true,
-    pilotNavOpen: true,
-    pilotRadioOpen: true,
     stageCount: 0,
     closedPanels: () => [],
   },
@@ -253,8 +223,6 @@ const layoutRevision = ref(0)
 const panelAliases: Record<string, PanelId> = {
   'learning-modules': 'learningmodules',
   'flight-model': 'flightmodel',
-  nav: 'autopilot',
-  radio: 'autopilot',
 }
 const maximizedPanel = computed<PanelId | null>(() => {
   if (!props.maximizedPanel) return null
@@ -272,35 +240,11 @@ const panelRevision = computed(() =>
     props.pilotConsoleOpen ? '1' : '0',
     props.pilotPlotsOpen ? '1' : '0',
     props.pilotAutopilotOpen ? '1' : '0',
-    props.pilotNavOpen ? '1' : '0',
-    props.pilotRadioOpen ? '1' : '0',
     props.closedPanels.join(','),
     props.maximizedPanel ?? '',
     layoutRevision.value,
   ].join(':'),
 )
-
-const AVIONIC_MIN_SIZE = 12
-const AVIONICS_PANELS: AvionicsPanelId[] = ['autopilot', 'nav', 'radio']
-const avionicsPanelVisible = (panelId: AvionicsPanelId) => {
-  if (props.layout === 'pilot') {
-    if (panelId === 'autopilot') return props.pilotAutopilotOpen
-    if (panelId === 'nav') return props.pilotNavOpen
-    return props.pilotRadioOpen
-  }
-  return !props.closedPanels.includes(panelId)
-}
-const avionicsRowVisible = () => AVIONICS_PANELS.some((panelId) => avionicsPanelVisible(panelId))
-const avionicsPanels = computed(() => {
-  layoutRevision.value
-  const panels = AVIONICS_PANELS.map((id) => ({ id, visible: avionicsPanelVisible(id) }))
-  const visibleCount = panels.filter((panel) => panel.visible).length
-  const size = visibleCount > 0 ? 100 / visibleCount : 0
-  return panels.map((panel) => ({
-    ...panel,
-    size: panel.visible ? size : 0,
-  }))
-})
 
 const isPanelVisible = (panelId: PanelId, preset: LayoutPreset) => {
   if (props.layout === 'pilot') {
@@ -308,7 +252,7 @@ const isPanelVisible = (panelId: PanelId, preset: LayoutPreset) => {
       case 'cockpit':
         return true
       case 'autopilot':
-        return avionicsRowVisible()
+        return props.pilotAutopilotOpen
       case 'prompt':
         return props.pilotConsoleOpen
       case 'realtime':
@@ -318,9 +262,7 @@ const isPanelVisible = (panelId: PanelId, preset: LayoutPreset) => {
     }
   }
   // Instructor layout: a panel the user closed with its × stays collapsed.
-  // The cockpit is never closable, so it is exempt. The three avionics panels
-  // share the autopilot row, which stays open while any of them is visible.
-  if (panelId === 'autopilot') return avionicsRowVisible()
+  // The cockpit is never closable, so it is exempt.
   if (panelId !== 'cockpit' && props.closedPanels.includes(panelId)) return false
   return preset.panels[panelId] > 0
 }
@@ -558,16 +500,6 @@ defineExpose({ reset })
 .sim-split-layout :deep(.sim-panel-host-collapsed),
 .sim-split-layout :deep(.sim-column-host-collapsed) {
   overflow: hidden;
-}
-
-/* Avionics panes are narrow; let their status readout size to its content
-   instead of the shared 25% header slot so values like "Disengaged" fit. */
-.sim-split-layout :deep(.sim-avionics-row .panel-header > span) {
-  width: auto;
-  max-width: 45%;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .pilot-cockpit-split {
