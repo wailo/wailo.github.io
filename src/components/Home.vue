@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import HomeHeroDisplay from './HomeHeroDisplay.vue'
 
 const savedTheme = localStorage.getItem('theme')
 const featureGroups = [
@@ -102,116 +103,7 @@ watch(
             </p>
           </div>
 
-          <figure class="flight-plate">
-            <div class="plate-header">
-              <span>FLIGHT DYNAMICS / AIRCRAFT CONTROLS</span>
-            </div>
-            <svg
-              viewBox="0 0 520 430"
-              role="img"
-              aria-labelledby="aircraft-title aircraft-description"
-            >
-              <title id="aircraft-title">Aircraft study</title>
-              <desc id="aircraft-description">
-                A technical plan view of a light aircraft, with its wings, elevator, and rudder
-                labeled.
-              </desc>
-              <defs>
-                <pattern id="home-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                  <path
-                    d="M 24 0 L 0 0 0 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width=".5"
-                    opacity=".15"
-                  />
-                </pattern>
-                <pattern
-                  id="home-hatching"
-                  width="6"
-                  height="6"
-                  patternUnits="userSpaceOnUse"
-                  patternTransform="rotate(35)"
-                >
-                  <path d="M 0 0 V 6" stroke="currentColor" stroke-width="1" opacity=".16" />
-                </pattern>
-              </defs>
-              <rect x="20" y="20" width="480" height="384" fill="url(#home-grid)" />
-              <g fill="none" stroke="currentColor">
-                <circle
-                  cx="260"
-                  cy="216"
-                  r="169"
-                  stroke-width=".6"
-                  stroke-dasharray="3 7"
-                  opacity=".5"
-                />
-                <path
-                  d="M260 28V399 M40 216H480"
-                  stroke-width=".7"
-                  stroke-dasharray="7 5"
-                  opacity=".4"
-                />
-                <g stroke-width="1.7" stroke-linejoin="round">
-                  <path
-                    d="M244 164 65 183 58 230 245 218 M276 164 455 183 462 230 275 218"
-                    fill="url(#home-hatching)"
-                  />
-                  <path
-                    d="M249 316 181 335 179 354 253 345 M271 316 339 335 341 354 267 345"
-                    fill="url(#home-hatching)"
-                  />
-                  <path
-                    d="M260 65C241 72 240 131 241 183L250 300 256 358H264L270 300 279 183C280 131 279 72 260 65Z"
-                    fill="var(--paper)"
-                  />
-                  <path
-                    d="M249 132Q260 124 271 132L274 162H246Z M246 169H274L271 197H249Z"
-                    fill="url(#home-hatching)"
-                  />
-                  <path
-                    d="M260 292V358 M251 311H269 M63 212 242 202 M278 202 458 212 M190 342 251 334 M269 334 330 342"
-                  />
-                  <path d="M222 90H298 M260 77V98" stroke-width="2.5" />
-                  <path d="M183 225V240 M337 225V240" stroke-width="5" />
-                </g>
-                <path
-                  d="M393 198 427 128H477 M260 314 171 384H86 M263 347 349 384H434"
-                  stroke-width=".8"
-                />
-                <path
-                  d="M81 259V280H439V259 M81 273 89 280 81 287 M439 273 431 280 439 287"
-                  stroke-width=".7"
-                />
-              </g>
-              <g
-                fill="currentColor"
-                font-family="ui-monospace, monospace"
-                font-size="10"
-                letter-spacing="1"
-              >
-                <text x="431" y="120">WING</text>
-                <text x="161" y="377" text-anchor="end">RUDDER</text>
-                <text x="359" y="377">ELEVATOR</text>
-                <text x="260" y="52" text-anchor="middle">NOSE</text>
-              </g>
-              <rect x="202" y="269" width="116" height="21" fill="var(--paper)" />
-              <text
-                x="260"
-                y="283"
-                text-anchor="middle"
-                fill="currentColor"
-                font-family="ui-monospace, monospace"
-                font-size="9"
-                letter-spacing="2"
-              >
-                WINGSPAN
-              </text>
-            </svg>
-            <figcaption>
-              <span>LIGHT AIRCRAFT / PLAN VIEW</span><span>SCHEMATIC · NOT TO SCALE</span>
-            </figcaption>
-          </figure>
+          <HomeHeroDisplay />
         </section>
 
         <section class="feature-index" aria-labelledby="features-title">
@@ -274,7 +166,6 @@ watch(
   --button-bg: rgb(var(--color-panelActive));
   --button-hover: rgb(var(--color-panelActive) / 0.85);
   --on-accent: rgb(var(--color-onAccent));
-  --plate-ink: rgb(var(--color-secondary) / 0.68);
   color-scheme: light;
   height: 100dvh;
   overflow-y: auto;
@@ -377,7 +268,7 @@ watch(
   outline-offset: 3px;
 }
 .page-frame {
-  max-width: 1160px;
+  max-width: 1320px;
   margin: auto;
 }
 .masthead {
@@ -392,8 +283,6 @@ watch(
 .edition,
 .eyebrow,
 .launch-note,
-.plate-header,
-figcaption,
 .section-number,
 .footer-label {
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
@@ -416,14 +305,14 @@ figcaption,
 }
 .hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 0.68fr) minmax(0, 1.32fr);
   align-items: center;
-  gap: 48px;
-  padding: 76px 0 68px;
+  gap: 40px;
+  padding: 36px 0 40px;
 }
-.eyebrow {
+.hero .eyebrow {
   color: var(--accent);
-  margin-bottom: 25px;
+  margin-bottom: 20px;
 }
 h1 {
   font-family: Georgia, 'Times New Roman', serif;
@@ -445,11 +334,11 @@ h1 > span {
   line-height: 1.15;
 }
 .introduction {
-  max-width: 370px;
+  max-width: 430px;
   color: var(--muted);
   font-size: 16px;
   line-height: 1.75;
-  margin: 26px 0;
+  margin: 22px 0;
 }
 .launch-link {
   display: inline-flex;
@@ -481,40 +370,16 @@ summary:focus-visible {
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 0.7px;
-  margin-top: 14px;
+  margin-top: 12px;
 }
 .educational-use-notice {
   max-width: 410px;
-  margin-top: 18px;
+  margin-top: 16px;
   padding-left: 12px;
   border-left: 2px solid var(--rule);
   color: var(--ink);
   font-size: 12px;
   line-height: 1.65;
-}
-.flight-plate {
-  color: var(--plate-ink);
-  min-width: 0;
-}
-.plate-header {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid var(--accent);
-  padding-top: 12px;
-}
-.flight-plate svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-figcaption {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  border-top: 1px solid var(--rule);
-  padding-top: 12px;
-  font-size: 8px;
-  letter-spacing: 0.6px;
 }
 .contents {
   display: grid;
@@ -578,6 +443,18 @@ summary {
 .disclaimer p + p {
   margin-top: 10px;
 }
+@media (max-width: 1100px) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    padding: 40px 0 44px;
+  }
+  .hero > :last-child {
+    width: 100%;
+    max-width: 760px;
+    justify-self: center;
+  }
+}
 @media (max-width: 760px) {
   .home-page {
     padding: 0 22px;
@@ -592,18 +469,12 @@ summary {
     display: none;
   }
   .hero {
-    grid-template-columns: 1fr;
-    gap: 44px;
-    padding: 48px 0;
+    gap: 40px;
+    padding: 36px 0 40px;
   }
   h1 {
     font-size: clamp(42px, 9vw, 64px);
     letter-spacing: -2px;
-  }
-  .flight-plate {
-    width: 100%;
-    max-width: 480px;
-    justify-self: center;
   }
   .contents {
     grid-template-columns: 1fr;
