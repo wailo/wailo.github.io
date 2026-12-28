@@ -270,12 +270,13 @@ watch(
 .home-page {
   --paper: rgb(var(--color-simBackground));
   --ink: rgb(var(--color-secondary));
-  --blue: rgb(var(--color-panelActive));
+  --accent: rgb(var(--color-panelActive));
   --rule: rgb(var(--color-panelBorder));
   --muted: rgb(var(--color-mutedText));
   --button-bg: rgb(var(--color-panelActive));
   --button-hover: rgb(var(--color-panelActive) / 0.85);
   --on-accent: rgb(var(--color-onAccent));
+  --plate-ink: rgb(var(--color-secondary) / 0.68);
   color-scheme: light;
   height: 100dvh;
   overflow-y: auto;
@@ -286,6 +287,11 @@ watch(
 }
 .home-dark {
   color-scheme: dark;
+  --paper: #0d0e13;
+  --accent: #d94a63;
+  --button-bg: #c22a45;
+  --button-hover: #d23552;
+  --on-accent: #f3f1ed;
 }
 .feature-index {
   display: grid;
@@ -315,7 +321,7 @@ watch(
 }
 .index-number,
 .index-count {
-  color: var(--blue);
+  color: var(--accent);
   font:
     10px ui-monospace,
     monospace;
@@ -369,7 +375,7 @@ watch(
   color: var(--paper);
 }
 .theme-controls button:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 .page-frame {
@@ -404,7 +410,7 @@ figcaption,
   font-weight: 600;
 }
 .wordmark > span {
-  color: var(--blue);
+  color: var(--ink);
   font-size: 28px;
 }
 .edition {
@@ -418,7 +424,7 @@ figcaption,
   padding: 76px 0 68px;
 }
 .eyebrow {
-  color: var(--blue);
+  color: var(--accent);
   margin-bottom: 25px;
 }
 h1 {
@@ -430,7 +436,7 @@ h1 {
   margin: 0;
 }
 h1 em {
-  color: var(--blue);
+  color: var(--accent);
   font-weight: 400;
 }
 h1 > span {
@@ -466,7 +472,7 @@ h1 > span {
 }
 .launch-link:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--blue);
+  outline: 2px solid var(--accent);
   outline-offset: 5px;
 }
 .launch-link > span {
@@ -489,13 +495,13 @@ summary:focus-visible {
   line-height: 1.65;
 }
 .flight-plate {
-  color: var(--blue);
+  color: var(--plate-ink);
   min-width: 0;
 }
 .plate-header {
   display: flex;
   justify-content: space-between;
-  border-top: 1px solid var(--blue);
+  border-top: 1px solid var(--accent);
   padding-top: 12px;
 }
 .flight-plate svg {
@@ -531,7 +537,7 @@ figcaption {
   padding-right: 0;
 }
 .section-number {
-  color: var(--blue);
+  color: var(--accent);
 }
 h2 {
   font-family: Georgia, 'Times New Roman', serif;
