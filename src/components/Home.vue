@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import HomeHeroDisplay from './HomeHeroDisplay.vue'
 
 const savedTheme = localStorage.getItem('theme')
+const currentYear = new Date().getFullYear()
 const featureGroups = [
   {
     title: 'Simulation',
@@ -116,7 +117,10 @@ watch(
       </main>
 
       <footer class="footer">
-        <span class="footer-label">SIMULATION · EDUCATION · EXPERIMENTATION</span>
+        <div class="footer-meta">
+          <span class="footer-label">SIMULATION · EDUCATION · EXPERIMENTATION</span>
+          <span class="copyright">© {{ currentYear }} Wailo. All rights reserved.</span>
+        </div>
         <details>
           <summary>Educational use only <span aria-hidden="true">+</span></summary>
           <div class="disclaimer">
@@ -416,6 +420,14 @@ h2 {
 }
 .footer-label {
   font-size: 9px;
+}
+.footer-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.copyright {
+  font-size: 10px;
 }
 .footer details {
   max-width: 560px;
