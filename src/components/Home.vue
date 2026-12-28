@@ -8,36 +8,24 @@ const featureGroups = [
     title: 'Simulation',
     items: [
       'C++ engine / WebAssembly',
-      'C172 and Boeing 747 flight models',
       'Aircraft and environment parameters',
-      'Autopilot controls',
-      'Pause and simulation speed',
+      '3D Airport Environment',
+      'Visual performance at up to 120 Hz',
     ],
   },
   {
     title: 'Cockpit & instruments',
-    items: [
-      'Primary flight display',
-      'Six-pack instruments',
-      'Map view',
-      'Keyboard flight controls',
-      'On-screen joystick',
-    ],
+    items: ['Primary flight display', 'Six-pack instruments', 'Navigation Display'],
   },
   {
     title: 'Analysis',
-    items: [
-      'Live flight data',
-      'Time-series plots',
-      'Aerodynamic visualizations',
-      'Aircraft-specific control panels',
-    ],
+    items: ['Live flight data', 'Airflow visualizations'],
   },
   {
     title: 'Lessons & scripts',
     items: [
-      'Structured learning modules',
-      'TypeScript script editor',
+      'AI enabled learning modules',
+      'Script editor',
       'Scenario configuration',
       'Practice and assessment questions',
       'Scripted checkpoints and progress',
@@ -48,9 +36,7 @@ const featureGroups = [
     items: [
       'Instructor and student sessions',
       'Lesson assignment and controls',
-      'Peer roster and student details',
-      'Progress history and test results',
-      'Messages and raised hands',
+      'Progress history',
       'Shared whiteboard',
     ],
   },
@@ -185,18 +171,18 @@ watch(
 .feature-index {
   display: grid;
   grid-template-columns: 1fr 2fr;
-  gap: 48px;
+  gap: 40px;
   border-top: 1px solid var(--ink);
   border-bottom: 1px solid var(--rule);
-  padding: 36px 0;
+  padding: 28px 0;
 }
 .index-heading h2 {
-  margin-top: 12px;
+  margin-top: 10px;
 }
 .index-groups {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 28px;
 }
 .index-group {
   min-width: 0;
@@ -222,13 +208,18 @@ watch(
 }
 .index-group ul {
   list-style: none;
-  padding: 12px 0 0 24px;
+  padding: 8px 0 0 24px;
 }
 .index-group li {
   color: var(--muted);
   font-size: 12px;
-  line-height: 1.7;
-  padding: 4px 0;
+  line-height: 1.45;
+  padding: 2px 0;
+}
+@media (max-width: 1100px) {
+  .index-groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 900px) {
   .feature-index {
