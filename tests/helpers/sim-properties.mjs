@@ -23,9 +23,33 @@ class b747 {
         autopilot_altitude_hold: false,
         autopilot_altitude_target: 2000,
         autopilot_master_switch: false,
+        radio_nav_ils_active: 11050,
+        radio_crs: 0,
+        fcu_mode: 0,
+        fcu_nav_switch1: 1,
+        fcu_nav_switch2: 1,
+        fcu_data_mode: 0,
         engine_throttle_position: 0.5,
         set_autopilot_master_switch(value) {
           this.autopilot_master_switch = value
+        },
+        set_radio_nav_ils_active(value) {
+          this.radio_nav_ils_active = value
+        },
+        set_radio_crs(value) {
+          this.radio_crs = value
+        },
+        set_fcu_mode(value) {
+          this.fcu_mode = value
+        },
+        set_fcu_nav_switch1(value) {
+          this.fcu_nav_switch1 = value
+        },
+        set_fcu_nav_switch2(value) {
+          this.fcu_nav_switch2 = value
+        },
+        set_fcu_data_mode(value) {
+          this.fcu_data_mode = value
         },
         set_autopilot_altitude_hold(value) {
           this.autopilot_altitude_hold = value
@@ -150,6 +174,11 @@ export function simPropertiesFixture() {
     'autopilotControls',
     'autopilotEngaged',
     'groupedSimProps',
+    'navigationControls',
+    'radioControls',
+    'enumDisplayName',
+    'navigationStatus',
+    'radioStatus',
     'computedJoystickInputs',
     'computedJoystickOptions',
     'metadataModel',

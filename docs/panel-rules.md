@@ -40,12 +40,17 @@ flowchart TB
       direction LR
       subgraph Left["Cockpit column · 75%"]
         direction TB
-        subgraph Row["Cockpit row · full height above A/P"]
+        subgraph Row["Cockpit row · full height above avionics"]
           direction LR
           Cockpit["Cockpit<br/>left half when one stage panel is open"]:::docked
           Stage["Stage slot(s)<br/>Controls, Joystick, Airport,<br/>Classroom, Lessons, Airflow, Whiteboard"]:::stage
         end
-        Autopilot["Autopilot<br/>A/P toggle"]:::docked
+        subgraph Avionics["Avionics row · split horizontally"]
+          direction LR
+          Autopilot["Autopilot<br/>A/P toggle"]:::docked
+          Navigation["Navigation<br/>NAV toggle"]:::docked
+          Radio["Radio<br/>RADIO toggle"]:::docked
+        end
       end
       subgraph Right["Teaching deck · 25%"]
         direction TB
@@ -68,18 +73,20 @@ flowchart TB
 
 ### Pilot docked surfaces
 
-| Surface   | Toggle         | Rules                    |
-| --------- | -------------- | ------------------------ |
-| Cockpit   | Always visible | Base flight view         |
-| Autopilot | `A/P`          | Independent docked panel |
-| Console   | `CONSOLE`      | Independent docked panel |
-| Plots     | `PLOTS`        | Independent docked panel |
+| Surface    | Toggle         | Rules                                 |
+| ---------- | -------------- | ------------------------------------- |
+| Cockpit    | Always visible | Base flight view                      |
+| Autopilot  | `A/P`          | Independent docked panel in avionics  |
+| Navigation | `NAV`          | Independent docked panel in avionics  |
+| Radio      | `RADIO`        | Independent docked panel in avionics  |
+| Console    | `CONSOLE`      | Independent docked panel              |
+| Plots      | `PLOTS`        | Independent docked panel              |
 
-The cockpit column defaults to `75%`; the teaching deck defaults to `25%`. Both remain user-resizable, and the saved sizes are restored. The deck exists while either Console or Plots is visible. Autopilot stays under the cockpit, unchanged. Docked toggles never change stage visibility, and stage panels never hide the deck. The HUD is a solid footer row below the workspace: the workspace shrinks to make room for it, so no panel, canvas or stage panel is ever behind it.
+The cockpit column defaults to `75%`; the teaching deck defaults to `25%`. Both remain user-resizable, and the saved sizes are restored. The deck exists while either Console or Plots is visible. Autopilot, Navigation and Radio share the strip under the cockpit as one horizontal row of equal panes; each opens and closes from its own HUD toggle or header button, and the remaining panes fill the strip when one is hidden. Navigation controls come from the `Navigation` metadata group and report the selected display mode; Radio controls come from the `Radio` metadata group and report the active ILS frequency. Docked toggles never change stage visibility, and stage panels never hide the deck. The HUD is a solid footer row below the workspace: the workspace shrinks to make room for it, so no panel, canvas or stage panel is ever behind it.
 
 ### Pilot stage geometry
 
-The stage occupies the full height of the cockpit row, above the unchanged A/P strip. It always fills from the right:
+The stage occupies the full height of the cockpit row, above the avionics row. It always fills from the right:
 
 | Open stage panels | Cockpit row                    | Stage                               |
 | ----------------- | ------------------------------ | ----------------------------------- |
@@ -126,14 +133,14 @@ flowchart LR
 3. `AIRFLOW` and `BOARD` pair simply by filling both slots; there is no separate tool-overlay layer.
 4. `LESSONS` is a normal stage panel. Starting a lesson keeps its slot; there is no “close the overlay” rule, and the console lives in the deck where it is always available.
 5. Every stage panel closes from its own header button, and `Esc` closes the focused stage panel.
-6. The deck is outside the stage. A stage panel never hides, shrinks or closes Console, Plots or Autopilot.
+6. The deck is outside the stage. A stage panel never hides, shrinks or closes Console, Plots or the avionics row.
 7. Pilot has no tabs on stage panels; a surface that cannot be visible with another is simply a second slot.
 
 ### HUD active states
 
 | HUD button                                                                | Reflects         |
 | ------------------------------------------------------------------------- | ---------------- |
-| `CONSOLE`, `PLOTS`, `A/P`                                                 | Deck visibility  |
+| `CONSOLE`, `PLOTS`, `A/P`, `NAV`, `RADIO`                                 | Docked visibility |
 | `CONTROLS`, `JOYSTICK`, `AIRPORT`, `AIRFLOW`, `BOARD`, `CLASS`, `LESSONS` | Stage membership |
 
 A vertical divider separates the deck buttons from the stage buttons. The HUD carries no group labels and no occupancy counter: every stage button is an independent toggle, and clicking it again closes its panel. Opening a third stage panel evicts the oldest one silently.
@@ -149,7 +156,7 @@ flowchart LR
     subgraph C1["Column 1 · 50%"]
       direction TB
       ICockpit["Cockpit"]:::docked
-      IAutopilot["Autopilot"]:::docked
+      IAvionics["Autopilot · Navigation · Radio"]:::docked
       ILessons["Learning modules"]:::docked
     end
     subgraph C2["Column 2 · 25%"]
@@ -180,6 +187,7 @@ flowchart LR
 8. `setPilotView()` does not alter the Instructor layout.
 9. Airport is the middle tab of the Flight Model panel; approaches and layer toggles live there. Its always-visible `LAYERS` grid mirrors the Controls `airport` group, so layer toggles are counted and labelled from the engine layout rather than hand-coded. The panel status follows the active tab, so Airport reports the loaded airport (or `NO AIRPORT`) instead of the aircraft type. Its top row pairs an airport selector mirroring the Controls `active_airport` enum with the `AIRPORT WORLD` toggle. Runway selection and placement are one workflow under a single `APPROACH CONFIGURATION` caption, with a quieter `REPOSITION` sub-caption carrying the selected runway end and its ILS frequency; the runway grid always forms two even rows, so every button has the same size. Placement is a spatial diagram, not a button matrix: the runway strip at the top is the 0 NM threshold target (which stops the aircraft), then distance runs down the left gutter and side across the centreline, with one dot per target at 3/6/9 NM. A line above the strip edits course and glideslope and reads out TCH. The 30° intercept sits inside the 90° base turn on each side, and the 3 NM row offers only the final dot because an intercept from there crosses the localizer behind the threshold. The threshold dot sits inside the runway threshold markings. Five numeric fields sit in a four-column grid, labels above fields, the four placement arguments first and `SPD` alone on the second row: `DIST` in nautical miles from the threshold (pre-filled by the target clicked, 3 at first), `LAT OFS` in nautical miles from the extended centreline (pre-filled by the target side, positive right), `ALT OFS` in feet (an offset added to the glide-path altitude, not an altitude, so the threshold uses -100 ft), `HDG OFS` in degrees from the final course (an offset pre-filled by the target that is clicked, not a heading) and `SPD` in knots (defaults to 180, not the aircraft current speed, and becomes 0 at the threshold). Fields, diagram and layer grid share one horizontal margin, and only the major areas (`APPROACH CONFIGURATION`, `LAYERS`) carry a hairline separator. Every button in the panel, including the layer toggles, uses the same flat chip style — solid filled when active, bordered otherwise, with a hover state for what can be pressed; section labels are quiet ruled captions rather than filled header bars. Layer toggles stay in a four-column grid with two-line labels so long names are not truncated, and both `APPROACH CONFIGURATION` and `LAYERS` show their count at the right of the caption. Approaches are listed by runway designator (06, 09L, 09R, 18, 36R) and the first is selected once the airport loads, so the diagram is never inert without a selection; the reposition block stays visible but disabled when there is no approach. Runway-end, gate and holding-point placement are no longer offered.
 10. The Joystick tab stacks FLAPS and GEAR as two rows, with `PARK BRK` following the gear chips on the same row. The FLAPS row pairs the detent chips — the command — with a right-aligned readout of the measured flap position in degrees, so partial travel is visible while the selected chip blinks; the readout wraps onto a second line rather than clipping when the panel is narrow. The engine fuel cut-off sits under the levers in the ENGINE section (`FUEL SWITCH`, one numbered chip per engine; the C172 shows a single chip). Both come from the flight-model metadata rather than the aircraft name. Switches render solid green in their normal state and red in an abnormal one — parking brake on, fuel switch off — and write through the same setters as the Controls tab, so the two views stay in sync. The body is two columns — ENGINE and FLIGHT CONTROLS — and rudder plus the three trims share one stack of label-left, slider, value-right rows.
+11. Autopilot, Navigation and Radio share the autopilot row and split it horizontally. Each panel closes independently; closing all three collapses the row. In Instructor the closed panels appear in the `Closed panels` strip for restoring; in Pilot the HUD toggles reopen them.
 
 ## 5. Tabs and compatibility
 
@@ -231,7 +239,7 @@ Opacity applies to surface backgrounds only. Text and interactive controls do no
 
 | Request                                                                                 | Result                                                                                          |
 | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `console`, `plots`, `autopilot`                                                         | Set docked panel visibility independently                                                       |
+| `console`, `plots`, `autopilot`, `nav`, `radio`                                         | Set docked panel visibility independently                                                       |
 | `controls`, `joystick`, `lessons`, `airport`, `classroom`, `airflow`, `whiteboard` true | Open each in that priority order; the two-slot capacity keeps the last two, evicting the oldest |
 | The same flags false                                                                    | Close that stage panel                                                                          |
 | `attention`                                                                             | Direct the pilot's attention without changing panel state                                       |
@@ -256,7 +264,7 @@ flowchart LR
   class Hidden hidden;
 ```
 
-1. Each stateful surface (Flight Data, Simulation, Autopilot, Flight Model, Controls, Joystick, Classroom, Lessons, Prompt) is declared once in `Sim.vue`, inside its `SurfacePortal`. Airport, Controls, Joystick, Classroom and Lessons are stage surfaces in Pilot; Instructor hosts Flight Model with Airport as a tab and the same Classroom/Lessons surfaces in its docked columns. The cockpit stays inside the layout because it occupies the same pane in every layout and owns the rendering canvas.
+1. Each stateful surface (Flight Data, Simulation, Autopilot, Navigation, Radio, Flight Model, Controls, Joystick, Classroom, Lessons, Prompt) is declared once in `Sim.vue`, inside its `SurfacePortal`. Airport, Controls, Joystick, Classroom and Lessons are stage surfaces in Pilot; Instructor hosts Flight Model with Airport as a tab and the same Classroom/Lessons surfaces in its docked columns. The cockpit stays inside the layout because it occupies the same pane in every layout and owns the rendering canvas.
 2. `SurfacePortal` teleports that single instance into the `SurfaceHost` registered for the active layout or stage slot. Vue moves the DOM; the component instance and its state stay alive.
 3. When the active layout has no host for a surface (for example, the Instructor layout does not host the Pilot Controls surface, or a stage panel is closed), the surface stays mounted in a hidden fallback. Reopening the host re-attaches the same instance.
 4. A hidden surface keeps its state and buffers, but suspends rendering: `display: none` removes it from layout and paint, and time plots skip buffer copies and `uPlot.setData` while the host is disconnected, zero-sized, or the page is hidden. Samples continue to accumulate so the plots are current when shown again.
