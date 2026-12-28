@@ -86,9 +86,7 @@ watch(
         <section class="hero" aria-labelledby="home-title">
           <div class="hero-copy">
             <p class="eyebrow">BROWSER-BASED FLIGHT SIMULATION</p>
-            <h1 id="home-title">
-              Flight simulation.<br /><span>An environment for <em>learning.</em></span>
-            </h1>
+            <h1 id="home-title">Flight simulation.</h1>
             <p class="introduction">
               A C++ flight simulation engine running in your browser through WebAssembly. Explore
               aircraft behavior, follow structured lessons, write simulation scripts, and work with
