@@ -13,7 +13,8 @@ export async function main(context: ScriptContext) {
   // Reset simulation to ensure clean state for flight.
   simControls.simulation.reset_simulation()
   resetPanels()
-  simControls.simulation.set_six_instruments_display(false)
+  simControls.simulation.set_six_instruments_visible(false)
+  simControls.simulation.set_nfd_visible(false)
   simControls.simulation.set_pfd_horizon_visible(false)
   context.setVisuals(true)
   context.setLayout(context.layoutTypes.PILOT)

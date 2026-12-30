@@ -7,12 +7,13 @@ export async function main(context: ScriptContext) {
   simulation.reset_simulation()
   simulation.set_flight_model_c172()
   simulation.set_pfd_display(false)
+  simulation.set_nfd_visible(false)
   context.setLayout(context.layoutTypes.PILOT)
   context.setPilotView({ console: true, plots: false, autopilot: false, attention: 'instruments' })
 
   repositionWithAutopilot(context, 3000, 100, 45)
   await waitFor(1000)
-  context.setVisuals(true)
+  context.setVisuals(false)
 
   const totalCycles = 40
   let turnActive = false

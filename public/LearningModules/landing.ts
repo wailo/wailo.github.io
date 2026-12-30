@@ -18,7 +18,8 @@ export async function main(context: ScriptContext) {
   // 🟢 [ACTION] Reset Simulation Environment
   simulation.reset_simulation()
   resetPanels()
-  simulation.set_six_instruments_display(false)
+  simulation.set_six_instruments_visible(false)
+  simulation.set_nfd_visible(false)
   simulation.set_pfd_horizon_visible(false)
 
   // 🟢 [ACTION] Configure Aircraft Model
