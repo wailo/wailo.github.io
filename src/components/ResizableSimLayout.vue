@@ -6,7 +6,6 @@
     :data-panel-revision="panelRevision"
     :push-other-panes="false"
     :maximize-panes="false"
-    @resize="notifyResize"
     @resized="saveColumnSizes"
   >
     <Pane
@@ -27,7 +26,6 @@
           :data-panel-revision="panelRevision"
           :push-other-panes="true"
           :maximize-panes="false"
-          @resize="notifyResize"
           @resized="(event) => savePanelSizes(columnIndex, event)"
         >
           <Pane
@@ -59,7 +57,6 @@
                   "
                   :push-other-panes="false"
                   :maximize-panes="false"
-                  @resize="notifyResize"
                   @resized="saveStageSizes"
                 >
                   <Pane
@@ -97,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Pane, Splitpanes } from 'splitpanes'
 import 'splitpanes/dist/splitpanes.css'
 
@@ -379,7 +376,6 @@ const saveColumnSizes = ({ panes }: SplitpanesEvent) => {
   const saved = readSaved()
   saved.columns = panes.map((pane) => pane.size)
   localStorage.setItem(storageKey(props.layout), JSON.stringify(saved))
-  notifyResize()
 }
 
 const savePanelSizes = (columnIndex: number, { panes }: SplitpanesEvent) => {
@@ -397,7 +393,6 @@ const savePanelSizes = (columnIndex: number, { panes }: SplitpanesEvent) => {
     if (pane) saved.panels[panel.id] = pane.size
   })
   localStorage.setItem(storageKey(props.layout), JSON.stringify(saved))
-  notifyResize()
 }
 
 const saveStageSizes = ({ panes }: SplitpanesEvent) => {
@@ -408,25 +403,12 @@ const saveStageSizes = ({ panes }: SplitpanesEvent) => {
   const saved = readSaved('pilot')
   saved.stage = stageSize.value
   localStorage.setItem(storageKey('pilot'), JSON.stringify(saved))
-  notifyResize()
-}
-
-let resizeQueued = false
-const notifyResize = () => {
-  if (resizeQueued) return
-  resizeQueued = true
-  requestAnimationFrame(async () => {
-    await nextTick()
-    window.dispatchEvent(new Event('resize'))
-    resizeQueued = false
-  })
 }
 
 const reset = (layoutToReset: LayoutName = props.layout) => {
   localStorage.removeItem(storageKey(layoutToReset))
   if (layoutToReset === 'pilot') stageSize.value = STAGE_DEFAULT_SIZE
   layoutRevision.value += 1
-  notifyResize()
 }
 
 defineExpose({ reset })

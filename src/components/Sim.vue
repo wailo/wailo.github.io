@@ -729,10 +729,14 @@ const focusCockpitCanvas = (event: MouseEvent) => {
   canvasContainerRef.value?.querySelector('canvas')?.focus({ preventScroll: true })
 }
 let canvasResizeObserver: ResizeObserver | null = null
-let canvasResizeFrame: number | null = null
+let canvasResizeTimer: ReturnType<typeof setTimeout> | null = null
 let canvasResizeRetryFrame: number | null = null
 let observedCanvasWidth = 0
 let observedCanvasHeight = 0
+// Splitpanes animates pane sizes for 200ms, so the ResizeObserver sees both
+// the start and every intermediate frame. The engine only needs the final
+// dimensions: coalesce bursty size changes and reshape once the layout settles.
+const CANVAS_RESIZE_SETTLE_MS = 120
 
 // The engine registers itself for browser `resize` events and its callback
 // issues GL calls (graphics::reshape → MotionCues::reshape → glViewport).
@@ -764,6 +768,14 @@ const dispatchCanvasResize = (attempts = 0) => {
   window.dispatchEvent(new Event('resize'))
 }
 
+const scheduleCanvasResize = () => {
+  if (canvasResizeTimer !== null) clearTimeout(canvasResizeTimer)
+  canvasResizeTimer = setTimeout(() => {
+    canvasResizeTimer = null
+    dispatchCanvasResize()
+  }, CANVAS_RESIZE_SETTLE_MS)
+}
+
 const observeCanvasContainer = () => {
   canvasResizeObserver?.disconnect()
   const container = canvasContainerRef.value
@@ -777,13 +789,9 @@ const observeCanvasContainer = () => {
 
     observedCanvasWidth = width
     observedCanvasHeight = height
-    if (canvasResizeFrame !== null) cancelAnimationFrame(canvasResizeFrame)
-    canvasResizeFrame = requestAnimationFrame(() => {
-      canvasResizeFrame = null
-      // Emscripten owns the canvas drawing-buffer dimensions. Trigger its existing
-      // browser-resize path after the containing panel has reached its new size.
-      dispatchCanvasResize()
-    })
+    // Emscripten owns the canvas drawing-buffer dimensions. Trigger its existing
+    // browser-resize path once the containing panel has reached its final size.
+    scheduleCanvasResize()
   })
   canvasResizeObserver.observe(container)
 }
@@ -1097,7 +1105,7 @@ const handleClassroomExerciseStart = (exercise: ClassroomExerciseAssignment) => 
 const toggleFullscreen = async () => {
   if (!document.fullscreenElement) {
     await fullscreenContainer.value?.requestFullscreen()
-    dispatchCanvasResize()
+    scheduleCanvasResize()
   } else {
     await document.exitFullscreen()
   }
@@ -1211,7 +1219,7 @@ const simFunctions = {
     // The delay is to ensure the DOM has updated before the resize event is dispatched
     clearTimeout(layoutResizeTimer)
     layoutResizeTimer = setTimeout(() => {
-      dispatchCanvasResize()
+      scheduleCanvasResize()
     }, 20)
   },
   setVisuals: function (state: boolean) {
@@ -1596,7 +1604,7 @@ const applyPilotView = (view: PilotViewOptions) => {
     else if (open === false) closeStagePanel(panel)
   }
   if (view.attention !== undefined) setPilotAttention(view.attention)
-  void nextTick(() => dispatchCanvasResize())
+  void nextTick(() => scheduleCanvasResize())
 }
 
 const togglePanelMaximize = (panelId: string) => {
@@ -1605,12 +1613,12 @@ const togglePanelMaximize = (panelId: string) => {
 }
 
 watch([pilotConsoleOpen, pilotPlotsOpen, pilotAutopilotOpen], () => {
-  void nextTick(() => dispatchCanvasResize())
+  void nextTick(() => scheduleCanvasResize())
 })
 
 watch(
   () => openStage.value.join(','),
-  () => void nextTick(() => dispatchCanvasResize()),
+  () => void nextTick(() => scheduleCanvasResize()),
 )
 
 // Initialize theme from localStorage
@@ -2492,7 +2500,7 @@ onUnmounted(() => {
   clearLicenceWatchdog()
   clearLicenceRetry()
   canvasResizeObserver?.disconnect()
-  if (canvasResizeFrame !== null) cancelAnimationFrame(canvasResizeFrame)
+  if (canvasResizeTimer !== null) clearTimeout(canvasResizeTimer)
   if (canvasResizeRetryFrame !== null) cancelAnimationFrame(canvasResizeRetryFrame)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   window.removeEventListener('resize', suppressResizeWithoutCanvasContext, true)

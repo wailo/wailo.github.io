@@ -49,7 +49,7 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
       pilotAttentionTimer: 5,
       clearLicenceWatchdog: () => calls.push(['licence']),
       clearLicenceRetry: () => calls.push(['licence-retry']),
-      canvasResizeFrame: 3,
+      canvasResizeTimer: 3,
       canvasResizeRetryFrame: 6,
       clearInterval: (id) => calls.push(['interval', id]),
       clearTimeout: (id) => calls.push(['timeout', id]),
@@ -71,12 +71,59 @@ test('sim teardown removes keyboard handlers, its asynchronous watcher and sched
     ['licence'],
     ['licence-retry'],
     ['observer'],
-    ['frame', 3],
+    ['timeout', 3],
     ['frame', 6],
     ['document', 'fullscreenchange', fullscreen],
     ['window', 'resize', resizeGuard, true],
     ['window', 'sim:request-panel-tab', panelTab],
   ])
+})
+
+test('bursty canvas resizes coalesce into one window resize after settling', () => {
+  const source = componentScript('Sim')
+  const timers = new Map()
+  let nextTimer = 1
+  const dispatched = []
+  const api = evaluate(
+    `${declarations(source, [
+      'canvasResizeTimer',
+      'canvasResizeRetryFrame',
+      'CANVAS_RESIZE_SETTLE_MS',
+      'hasCanvasContext',
+      'dispatchCanvasResize',
+      'scheduleCanvasResize',
+    ])}
+     return { scheduleCanvasResize, timer: () => canvasResizeTimer }`,
+    {
+      FlightSimModule: { ctx: {} },
+      Event: class {
+        constructor(type) {
+          this.type = type
+        }
+      },
+      window: { dispatchEvent: (event) => dispatched.push(event.type) },
+      requestAnimationFrame: () => 1,
+      setTimeout: (callback, delay) => {
+        const id = nextTimer++
+        timers.set(id, { callback, delay })
+        return id
+      },
+      clearTimeout: (id) => timers.delete(id),
+    },
+  )
+
+  api.scheduleCanvasResize()
+  api.scheduleCanvasResize()
+  api.scheduleCanvasResize()
+  assert.equal(timers.size, 1, 'a burst of resize observations keeps one timer')
+  assert.equal([...timers.values()][0].delay, 120)
+  assert.deepEqual(dispatched, [], 'nothing is reshaped while the panel is still animating')
+
+  const [{ callback }] = [...timers.values()]
+  timers.clear()
+  callback()
+  assert.deepEqual(dispatched, ['resize'])
+  assert.equal(api.timer(), null)
 })
 
 test('native resize events are suppressed until the wasm WebGL context exists', () => {
