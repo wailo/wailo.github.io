@@ -170,7 +170,7 @@ test('approach reposition waits for the engine promise before refreshing', async
 test('airport world layer toggles are wrapped when the world handle is captured', () => {
   assert.match(
     sim,
-    /if \(manager && world\) manager\.wrapObject\('FlightSimModule\.simulation\.world', world, \['set'\]\)/,
+    /if \(manager && world\) manager\.wrapObject\('FlightSimModule\.airportWorld', world, \['set'\]\)/,
     'the world handle used by the layer catalog must be wrapped for mirroring',
   )
 })
@@ -193,14 +193,14 @@ test('approach reposition goes through the wrapped module function', () => {
   assert.doesNotMatch(reposition, /approachCalls\.approachReposition\(/)
 })
 
-test('simulation.world publishes the wrapped handle to direct callers', () => {
-  assert.match(sim, /Object\.defineProperty\(simulation, 'world', \{/)
-  assert.match(sim, /rawSimulationWorldGetter\.call\(module\.simulation\)/)
+test('airportWorld publishes the wrapped handle to direct callers', () => {
+  assert.match(sim, /const world = module\.airportWorld\(\)/)
   assert.match(
     sim,
-    /if \(manager && world\) manager\.wrapObject\('FlightSimModule\.simulation\.world', world, \['set'\]\)/,
+    /if \(manager && world\) manager\.wrapObject\('FlightSimModule\.airportWorld', world, \['set'\]\)/,
   )
-  assert.match(sim, /wrappedSimulationWorld = world/)
+  assert.match(sim, /FlightSimModule\.airportWorld = \(\)/)
+  assert.doesNotMatch(sim, /simulation\.world|module\.world|rawSimulationWorldGetter|wrappedSimulationWorld/)
 })
 
 test('the remote manager exists before the first world catalog is built', () => {

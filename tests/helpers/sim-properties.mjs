@@ -78,8 +78,7 @@ export function simPropertiesFixture() {
     trackSimulationValues,
     // These tests exercise catalog rebuilds, not remote mirroring.
     manager: undefined,
-    rawSimulationWorldGetter: undefined,
-    wrappedSimulationWorld: null,
+    currentWorld: world(),
     getFlightModelParameters: (...args) => {
       counts.aircraft++
       return metadata.getFlightModelParameters(...args)
@@ -103,7 +102,14 @@ export function simPropertiesFixture() {
         flight_model_id: 1,
         flight_model: 1,
         airport_world_id: 1,
-        world: world(),
+        airport_visible: true,
+        active_airport: 2,
+        set_active_airport(value) {
+          this.active_airport = value
+        },
+      },
+      airportWorld() {
+        return deps.currentWorld
       },
       GRAPHICSEFlightModel: { B747: 1, C172: 0 },
     },

@@ -4,6 +4,7 @@ export type {
   c172,
   graphics,
   ExtendedMainModule,
+  World,
 } from './wasm/siminterface'
 
 import { SimulationProperties } from '../src/wasm/generated/flightsimulator_exec_meta'

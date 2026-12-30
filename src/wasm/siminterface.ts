@@ -3,7 +3,6 @@ import MainModuleFactory, {
   c172,
   graphics,
   EmbindModule,
-  World,
   type MainModule,
 } from './generated/flightsimulator_exec'
 
@@ -20,11 +19,11 @@ export {
   type AutopilotProperties,
 } from './generated/flightsimulator_exec_meta'
 export type FlightModelInstance = b747 | c172
-export { type b747, type c172 } from './generated/flightsimulator_exec'
+export type { b747, c172, World } from './generated/flightsimulator_exec'
 export type ExtendedMainModule = { flightModel: FlightModelInstance } & {
   simulation: graphics
-} & { world: World } & EmbindModule
-export { type graphics } from './generated/flightsimulator_exec'
+} & EmbindModule
+export type { graphics } from './generated/flightsimulator_exec'
 
 export enum LayoutTypes {
   INSTRUCTOR = 'instructor',
@@ -34,11 +33,11 @@ export enum LayoutTypes {
 export async function initializeModule(options: any): Promise<[MainModule, ExtendedMainModule]> {
   const module: MainModule = await MainModuleFactory(options)
   const simulation: graphics = module.graphics.getContext()
-  const world = simulation.world
+  const world = module.airportWorld()
   if (!world) {
     throw new Error('Failed to initialize simulation world')
   }
   const flightModel: FlightModelInstance = simulation.set_flight_model_b747()
-  const extendedModule = Object.assign(module, { flightModel, simulation, world })
+  const extendedModule = Object.assign(module, { flightModel, simulation })
   return [module, extendedModule as ExtendedMainModule]
 }

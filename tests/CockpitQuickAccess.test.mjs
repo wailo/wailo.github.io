@@ -72,8 +72,8 @@ test('the quick strip toggles the NFD display with a compass icon', () => {
   assert.match(icons, /name === 'compass'/)
   assert.match(sim, /const cockpitNfdControl = computed/)
   assert.match(sim, /:nfd-control="cockpitNfdControl"/)
-  assert.match(sim, /value: model\.nfd_display/)
-  assert.match(sim, /set_nfd_display/)
+  assert.match(sim, /value: model\.nfd_visible/)
+  assert.match(sim, /set_nfd_visible/)
 })
 
 test('quick access state drives the icon and the map toggles', () => {

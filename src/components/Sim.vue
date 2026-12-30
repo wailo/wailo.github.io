@@ -1793,8 +1793,8 @@ const cockpitNfdControl = computed(() => {
   return {
     id: 'nfd',
     label: 'NFD',
-    value: model.nfd_display,
-    setValue: (state: boolean) => model.set_nfd_display(state),
+    value: model.nfd_visible,
+    setValue: (state: boolean) => model.set_nfd_visible(state),
   }
 })
 
@@ -1805,8 +1805,8 @@ const cockpitSixGroup = computed(() => {
     master: {
       id: 'six',
       label: 'SIX',
-      value: model.six_instruments_display,
-      setValue: (state: boolean) => model.set_six_instruments_display(state),
+      value: model.six_instruments_visible,
+      setValue: (state: boolean) => model.set_six_instruments_visible(state),
     },
     children: [
       {
@@ -2015,9 +2015,12 @@ const airportView = computed(() => {
   renderSignal.value
   if (!FlightSimModule) return null
   const module = FlightSimModule
+  const world = module.airportWorld()
+  const activeApproach = world.active_approach
   return snapshotAirport(
-    module.simulation,
-    activeRunwayEndName(module.GRAPHICSERunway, module.simulation.active_runway),
+    world,
+    activeRunwayEndName(module.GRAPHICSERunway, activeApproach.runway),
+    module.simulation.airport_visible,
   )
 })
 
@@ -2062,7 +2065,7 @@ const selectAirportApproach = (runwayIndex: number, endIndex: number) => {
   const runway = runwayEnumValue(module.GRAPHICSERunway, airport.airportId, approach.endName)
   if (runway === null) return
 
-  module.simulation.set_active_runway(runway)
+  module.airportWorld().set_active_approach(runway)
   refreshAirportView()
 }
 
@@ -2103,7 +2106,7 @@ const setApproachCourse = (request: ApproachCourseRequest) => {
   const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
   if (runway === null) return
 
-  if (module.simulation.set_airport_approach_heading(runway, request.courseTrueDeg)) {
+  if (module.airportWorld().set_approach_heading(runway, request.courseTrueDeg)) {
     invalidateAirportLayout()
     refreshAirportView()
   }
@@ -2116,7 +2119,7 @@ const setApproachGlideslope = (request: ApproachGlideslopeRequest) => {
   const runway = runwayEnumValue(module.GRAPHICSERunway, request.airportId, request.runwayId)
   if (runway === null) return
 
-  if (module.simulation.set_airport_approach_glideslope(runway, request.glideslopeDeg)) {
+  if (module.airportWorld().set_approach_glideslope(runway, request.glideslopeDeg)) {
     invalidateAirportLayout()
     refreshAirportView()
   }
@@ -2253,12 +2256,6 @@ let layoutResizeTimer: ReturnType<typeof setTimeout> | undefined
 let simDisposed = false
 let cleanupSimListeners = () => {}
 let manager: RemoteCallManager | undefined
-// `simulation.world` creates a fresh embind handle per access. Keep the raw
-// getter and publish the wrapped handle through the simulation instance so the
-// panel catalog and direct lesson/script access share the mirrored object.
-let rawSimulationWorldGetter: (() => ExtendedMainModule['simulation']['world']) | undefined
-let wrappedSimulationWorld: ExtendedMainModule['simulation']['world'] = null
-
 const handlePanelTabRequest = (event: Event) => {
   const detail = (event as CustomEvent<{ panelId: string; tabName: string }>).detail
   if (detail?.panelId && detail?.tabName) simFunctions.setTab(detail.panelId, detail.tabName)
@@ -2531,22 +2528,17 @@ async function updateSim() {
 // Airport layers (`pavements_visible`, `runways_visible`, ...) belong to the
 // world object, which the engine reallocates on a simulation reset while keeping
 // the same airport id. The generated `fetchSimData` watches
-// `simulation.airport_world_id` and calls back when that happens, so the catalog
-// is rebuilt then rather than checking the handle on every UI tick.
+// `simulation.airport_world_id` and calls back when that happens, so the
+// catalog is rebuilt then rather than checking the handle on every UI tick.
 function rebuildSimulationProperties() {
   const module = FlightSimModule
   if (!module) return
-  const world = rawSimulationWorldGetter
-    ? rawSimulationWorldGetter.call(module.simulation)
-    : module.simulation.world
+  const world = module.airportWorld()
   // The world pointer is reallocated when the engine resets or changes airport;
   // generated `fetchSimData` reports the new pointer through `airport_world_id`
-  // and calls back here. Wrap the fresh handle and make it the one every
-  // `simulation.world` access receives, so the panel catalog and direct script
-  // calls both mirror through the same object.
-  if (manager && world) manager.wrapObject('FlightSimModule.simulation.world', world, ['set'])
-  wrappedSimulationWorld = world
-  if (world) module.world = world
+  // and calls back here. Wrap the fresh handle through the current accessor so
+  // panel and script callers share remote mirroring.
+  if (manager && world) manager.wrapObject('FlightSimModule.airportWorld', world, ['set'])
   simulationProperties.value = {
     // `getSimulationControlsParameters` spreads the embind handle, which has no
     // own properties, so bind the catalog to the simulation object itself.
@@ -2576,28 +2568,6 @@ function initFlightModelParams() {
 }
 
 function createRemoteManager(FlightSimModule: ExtendedMainModule) {
-  // Capture the generated `world` getter before shadowing it on the instance
-  // with a stable, wrapped handle for every caller.
-  const simulation = FlightSimModule.simulation
-  for (
-    let prototype = Object.getPrototypeOf(simulation);
-    prototype;
-    prototype = Object.getPrototypeOf(prototype)
-  ) {
-    const descriptor = Object.getOwnPropertyDescriptor(prototype, 'world')
-    if (descriptor?.get) {
-      rawSimulationWorldGetter = descriptor.get
-      break
-    }
-  }
-  if (rawSimulationWorldGetter) {
-    Object.defineProperty(simulation, 'world', {
-      configurable: true,
-      enumerable: true,
-      get: () => wrappedSimulationWorld ?? rawSimulationWorldGetter?.call(simulation) ?? null,
-    })
-  }
-
   // todo, enable broadcast only if instructor
   // Rationale: student does not send data
   let remoteManager: RemoteCallManager
@@ -2614,6 +2584,17 @@ function createRemoteManager(FlightSimModule: ExtendedMainModule) {
     remoteManager.wrapObject('FlightSimModule.flightModel', FlightSimModule.flightModel, ['set'])
     initFlightModelParams()
   })
+  // `airportWorld()` returns a fresh embind handle. Publish the wrapped handle
+  // through the accessor so panel and lesson callers share remote mirroring.
+  const engineAirportWorld = FlightSimModule.airportWorld.bind(FlightSimModule)
+  FlightSimModule.airportWorld = () => {
+    const world = engineAirportWorld()
+    if (remoteManager && world) {
+      remoteManager.wrapObject('FlightSimModule.airportWorld', world, ['set'])
+    }
+    return world
+  }
+
   remoteManager.wrapObject('simFunctions', simFunctions, [
     'notifyUser',
     'resetComponents',

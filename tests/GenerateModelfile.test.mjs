@@ -44,26 +44,44 @@ test('generated API contract preserves TypeScript literals and promises', () => 
 
 test('generated contract is limited to the flight-training simulator surface', () => {
   assert.match(modelfile, /interface World \{/)
-  assert.match(modelfile, /layout\(\): AirportLayout \| null;/)
-  assert.match(modelfile, /interface AirportLayout \{/)
+  assert.match(modelfile, /readonly runways: runway_list;/)
+  assert.match(modelfile, /readonly parking: parking_list;/)
+  assert.match(modelfile, /readonly holding_points: holding_point_list;/)
+  assert.match(modelfile, /readonly approaches: approach_list;/)
+  assert.match(modelfile, /readonly datum: Geo;/)
   assert.match(modelfile, /interface Approach \{/)
   assert.match(modelfile, /interface RunwayInfo \{/)
-  assert.match(modelfile, /readonly world: World \| null/)
-  assert.match(modelfile, /world: World \} & EmbindModule/)
+  assert.match(modelfile, /\} & EmbindModule/)
+  assert.match(modelfile, /airportWorld\(\): World;/)
+  assert.match(modelfile, /readonly active_airport: GRAPHICSEAirport;/)
+  assert.match(modelfile, /readonly airport_visible: boolean;/)
+  assert.match(modelfile, /readonly airport_world_id: number;/)
+  assert.match(modelfile, /set_airport_visible\(_0: boolean\): boolean;/)
+  assert.match(modelfile, /readonly airport_visible: SimulationProperties/)
   // Airport selection moved from world helpers to the graphics enums.
   assert.match(modelfile, /type GRAPHICSEAirport = 0\|1\|2;/)
   assert.match(modelfile, /type GRAPHICSERunway = [\d|]+;/)
-  assert.match(modelfile, /readonly active_runway: GRAPHICSERunway;/)
-  assert.match(modelfile, /set_active_runway\(_0: GRAPHICSERunway\): void;/)
+  assert.match(modelfile, /runway: GRAPHICSERunway;/)
+  assert.match(modelfile, /set_active_approach\(_0: GRAPHICSERunway\): boolean;/)
   assert.match(
     modelfile,
-    /set_airport_approach_heading\(_0: GRAPHICSERunway, _1: number\): boolean;/,
+    /set_approach_heading\(_0: GRAPHICSERunway, _1: number\): boolean;/,
+  )
+  assert.match(
+    modelfile,
+    /set_approach_glideslope\(_0: GRAPHICSERunway, _1: number\): boolean;/,
   )
   assert.match(
     modelfile,
     /approachReposition\(airport_id: GRAPHICSEAirport, runway_id: GRAPHICSERunway,/,
   )
-  assert.doesNotMatch(modelfile, /selected_approach|select_runway_end/)
+  assert.match(modelfile, /readonly active_approach: Approach;/)
+  assert.doesNotMatch(
+    modelfile,
+    /interface AirportLayout|layout\(\): AirportLayout|AirportLayout: \{\}|active_runway|selected_approach|active_active_approach|set_active_runway|set_airport_approach_heading|set_airport_approach_glideslope|select_runway_end|select_runway_end_by_index|select_runway_end_by_name|active_approach\(\)|runways\(\)|parking\(\)|holding_points\(\)|approaches\(\)|datum\(\)/,
+  )
+  const worldContract = modelfile.match(/interface World \{[\s\S]*?\}/)?.[0] ?? ''
+  assert.doesNotMatch(worldContract, /readonly active_airport/)
   assert.doesNotMatch(modelfile, /HEAP\d|RuntimeExports|WasmModule|GLFW|ClassHandle/)
 })
 

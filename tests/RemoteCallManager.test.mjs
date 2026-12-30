@@ -155,7 +155,7 @@ test('mirrors airport world layer setters through the world handle', () => {
       },
     }
     const manager = new RemoteCallManager(send)
-    manager.wrapObject('FlightSimModule.simulation.world', world, ['set'])
+    manager.wrapObject('FlightSimModule.airportWorld', world, ['set'])
     return { manager, world }
   }
   const instructor = makeWorldPeer((call) => outbound.push(call))
@@ -165,7 +165,7 @@ test('mirrors airport world layer setters through the world handle', () => {
 
   assert.deepEqual(
     outbound.map((call) => call.path),
-    [['FlightSimModule.simulation.world', 'set_lights_visible']],
+    [['FlightSimModule.airportWorld', 'set_lights_visible']],
   )
   assert.deepEqual(outbound[0].args, [false])
 

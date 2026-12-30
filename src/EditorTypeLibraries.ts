@@ -18,7 +18,7 @@ export function createEditorTypeLibraries(
       filePath: 'file:///src/core.d.ts',
       content: `export type {
         ScriptContext, FlightModelInstance, b747, c172, graphics,
-        ExtendedMainModule, SimulationProperties
+        ExtendedMainModule, SimulationProperties, World
       };`,
     },
     {

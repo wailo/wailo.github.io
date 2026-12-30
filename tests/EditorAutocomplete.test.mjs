@@ -145,7 +145,7 @@ test('controls autocomplete is the curated lesson API, not the Emscripten runtim
   for (const name of [
     'flightModel',
     'simulation',
-    'world',
+    'airportWorld',
     'graphics',
     'check_licence',
     'FLIGHTMODEL_VERSION',
@@ -153,6 +153,7 @@ test('controls autocomplete is the curated lesson API, not the Emscripten runtim
     'C172FlapSelector',
   ])
     assert.ok(completions.has(name), `missing ${name} from controls autocomplete`)
+  assert.ok(!completions.has('world'), 'the removed world export leaked into lesson autocomplete')
   for (const name of RUNTIME_INTERNALS)
     assert.ok(!completions.has(name), `${name} leaked into lesson autocomplete`)
 })
@@ -166,8 +167,7 @@ test('simulation autocomplete stays on the flight-training surface', () => {
 
   for (const name of [
     'flight_model',
-    'airport_view',
-    'world',
+    'set_active_airport',
     'set_simulation_pause',
     'set_flight_model_b747',
   ])
@@ -179,13 +179,39 @@ test('simulation autocomplete stays on the flight-training surface', () => {
 test('airport selection and approach overrides use the graphics enums', () => {
   const worldCompletions = completionsAt(`
     async function lesson(context: ScriptContext) {
-      context.controls.world.__CURSOR__
+      context.controls.airportWorld().__CURSOR__
     }
   `)
 
-  for (const name of ['airport_name', 'id', 'layout'])
+  for (const name of [
+    'airport_name',
+    'id',
+    'runways',
+    'parking',
+    'holding_points',
+    'approaches',
+    'active_approach',
+    'set_active_approach',
+    'set_approach_heading',
+    'set_approach_glideslope',
+  ])
     assert.ok(worldCompletions.has(name), `missing ${name} from world autocomplete`)
-  for (const name of ['selected_approach', 'select_runway_end', 'select_runway_end_by_name'])
+  for (const name of [
+    'layout',
+    'airport_visible',
+    'airport_world_id',
+    'set_airport_visible',
+    'active_airport',
+    'active_runway',
+    'selected_approach',
+    'active_active_approach',
+    'select_runway_end',
+    'select_runway_end_by_index',
+    'select_runway_end_by_name',
+    'set_active_runway',
+    'set_airport_approach_heading',
+    'set_airport_approach_glideslope',
+  ])
     assert.ok(!worldCompletions.has(name), `${name} is still on the world autocomplete`)
 
   const simulationCompletions = completionsAt(`
@@ -195,23 +221,38 @@ test('airport selection and approach overrides use the graphics enums', () => {
   `)
 
   for (const name of [
-    'active_airport',
-    'active_runway',
     'set_active_airport',
+    'active_airport',
+    'airport_visible',
+    'airport_world_id',
+    'set_airport_visible',
+  ])
+    assert.ok(simulationCompletions.has(name), `missing ${name} from simulation autocomplete`)
+  for (const name of [
+    'active_runway',
+    'world',
+    'airport_view',
     'set_active_runway',
     'set_airport_approach_heading',
     'set_airport_approach_glideslope',
   ])
-    assert.ok(simulationCompletions.has(name), `missing ${name} from simulation autocomplete`)
+    assert.ok(!simulationCompletions.has(name), `${name} is still on the simulation autocomplete`)
 
   const diagnostics = lessonDiagnostics(`
     async function lesson(context: ScriptContext) {
       const { GRAPHICSEAirport, GRAPHICSERunway, simulation } = context.controls
-      simulation.set_active_runway(GRAPHICSERunway.EHAM_36R)
-      const active = simulation.active_runway
+      const world = context.controls.airportWorld()
+      simulation.set_active_airport(GRAPHICSEAirport.EHAM)
+      simulation.set_airport_visible(true)
+      const airportVisible = simulation.airport_visible
+      const airportWorldId = simulation.airport_world_id
+      const activeAirport = simulation.active_airport
+      context.checkPoint('airport visibility', { airportVisible, airportWorldId, activeAirport })
+      world.set_active_approach(GRAPHICSERunway.EHAM_36R)
+      const active = world.active_approach.runway
       if (active === GRAPHICSERunway.EHAM_36R) context.checkPoint('36R active')
-      simulation.set_airport_approach_heading(GRAPHICSERunway.EHAM_36R, 271)
-      simulation.set_airport_approach_glideslope(GRAPHICSERunway.EHAM_36R, 3.2)
+      world.set_approach_heading(GRAPHICSERunway.EHAM_36R, 271)
+      world.set_approach_glideslope(GRAPHICSERunway.EHAM_36R, 3.2)
       await context.controls.approachReposition(
         GRAPHICSEAirport.EHAM,
         GRAPHICSERunway.EHAM_36R,
@@ -221,8 +262,20 @@ test('airport selection and approach overrides use the graphics enums', () => {
         0,
         180,
       )
-      const metadata = context.controls.world.layout()
-      context.checkPoint('airport layout', { metadata })
+      const approaches = world.approaches
+      const runways = world.runways
+      const parking = world.parking
+      const holdingPoints = world.holding_points
+      const datum = world.datum
+      const approach = world.approach(GRAPHICSERunway.EHAM_36R)
+      context.checkPoint('airport layout', {
+        approaches,
+        runways,
+        parking,
+        holdingPoints,
+        datum,
+        approach,
+      })
     }
   `)
 

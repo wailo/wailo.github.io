@@ -6,6 +6,7 @@ import {
   airportStatus,
   approachKey,
   draftNumber,
+  invalidateAirportLayout,
   runwayEnumValue,
   snapshotAirport,
 } from '../src/AirportState.ts'
@@ -99,28 +100,34 @@ const layout = (overrides = {}) => ({
   ...overrides,
 })
 
-const simulation = (world, overrides = {}) => ({
-  airport_visible: true,
-  world,
-  ...overrides,
-})
+const simulation = (world) => world
 
-const world = (metadata, id = 'EGLL', name = 'Heathrow') => ({
-  id,
-  airport_name: name,
-  layout: () => metadata,
-})
+const layoutProperties = (target, metadata, onRead = () => {}) => {
+  for (const key of ['runways', 'parking', 'holding_points', 'approaches']) {
+    Object.defineProperty(target, key, {
+      enumerable: true,
+      get: () => {
+        onRead()
+        return metadata[key]
+      },
+    })
+  }
+  return target
+}
+
+const world = (metadata, id = 'EGLL', name = 'Heathrow') =>
+  layoutProperties({ id, airport_name: name }, metadata)
 
 // The layout cache outlives a single snapshot, so a world-less snapshot starts
 // each test from a clean cache.
 const noWorld = () => snapshotAirport(simulation(null))
 
-test('no loaded world reports no identity and keeps the visibility flag', () => {
+test('no loaded world reports no identity and no visibility flag', () => {
   noWorld()
   const snapshot = snapshotAirport(simulation(null))
   assert.equal(snapshot.airportId, '')
   assert.equal(snapshot.airportName, '')
-  assert.equal(snapshot.airportVisible, true)
+  assert.equal(snapshot.airportVisible, false)
   assert.equal(snapshot.metadata, null)
 })
 
@@ -192,44 +199,60 @@ test('approaches, runways, gates and holding points come from the engine layout'
 test('the layout is read once per airport, however often it is snapshotted', () => {
   noWorld()
   let reads = 0
-  const heroWorld = {
-    layout: () => {
-      reads += 1
-      return layout()
-    },
-  }
+  const heroWorld = layoutProperties({}, layout(), () => {
+    reads += 1
+  })
   const simulationView = simulation(heroWorld)
 
   snapshotAirport(simulationView)
   snapshotAirport(simulationView)
   snapshotAirport(simulationView)
 
-  assert.equal(reads, 1)
+  assert.equal(reads, 4)
 })
 
 test('a different airport ident rebuilds the layout', () => {
   noWorld()
   let reads = 0
-  const countingWorld = (id) => ({
-    id,
-    airport_name: 'Heathrow',
-    layout: () => {
+  const countingWorld = (id) =>
+    layoutProperties({ id, airport_name: 'Heathrow' }, layout(), () => {
       reads += 1
-      return layout()
-    },
-  })
+    })
 
   snapshotAirport(simulation(countingWorld('EGLL')))
   snapshotAirport(simulation(countingWorld('EHAM')))
 
-  assert.equal(reads, 2)
+  assert.equal(reads, 8)
+})
+
+test('invalidation rereads the property snapshots', () => {
+  noWorld()
+  let reads = 0
+  const world = layoutProperties(
+    { id: 'EGLL', airport_name: 'Heathrow' },
+    layout(),
+    () => {
+      reads += 1
+    },
+  )
+
+  snapshotAirport(world)
+  snapshotAirport(world)
+  assert.equal(reads, 4)
+
+  invalidateAirportLayout()
+  snapshotAirport(world)
+  assert.equal(reads, 8)
 })
 
 test('a missing or malformed layout yields an empty panel instead of throwing', () => {
   noWorld()
   const snapshot = snapshotAirport(
     simulation({
-      layout: () => ({ approaches: 'nonsense', runways: null, parking: 7, holding_points: {} }),
+      approaches: 'nonsense',
+      runways: null,
+      parking: 7,
+      holding_points: {},
     }),
   )
 
@@ -242,9 +265,11 @@ test('a missing or malformed layout yields an empty panel instead of throwing', 
   })
 })
 
-test('a world without layout degrades to no layout', () => {
+test('a world without layout properties degrades to no layout', () => {
   noWorld()
-  const snapshot = snapshotAirport(simulation({ layout: undefined }))
+  const snapshot = snapshotAirport(
+    simulation({ approaches: undefined, runways: undefined, parking: undefined, holding_points: undefined }),
+  )
 
   assert.equal(snapshot.metadata.approaches.length, 0)
   assert.equal(snapshot.metadata.gates.length, 0)

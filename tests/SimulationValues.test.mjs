@@ -98,11 +98,11 @@ test('airport layers rebuild on the engine world-change signal, not on every tic
 
   // A simulation reset reallocates the world but keeps the airport id, so the
   // callback is the only signal that the bound handle is stale.
-  const stale = f.deps.FlightSimModule.simulation.world
+  const stale = f.deps.currentWorld
   const replacement = world('EGLL')
   replacement.runways_visible = false
-  f.deps.FlightSimModule.simulation.world = replacement
   f.deps.FlightSimModule.simulation.airport_world_id++
+  f.deps.currentWorld = replacement
   await f.updateSim()
   assert.equal(f.counts.world, 2)
   assert.notEqual(f.allSimProps.value, first)
@@ -120,8 +120,8 @@ test('a new airport replaces the layer catalog through the same callback', async
 
   const next = world('EHAM')
   next.pavements_visible = false
-  f.deps.FlightSimModule.simulation.world = next
   f.deps.FlightSimModule.simulation.airport_world_id++
+  f.deps.currentWorld = next
   await f.updateSim()
 
   assert.equal(f.counts.world, 2)

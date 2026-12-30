@@ -1,5 +1,4 @@
 import type {
-  AirportLayout,
   Approach,
   GRAPHICSEAirport,
   GRAPHICSERunway,
@@ -7,7 +6,7 @@ import type {
   ParkingPosition,
   RunwayEndInfo,
   RunwayInfo,
-  graphics,
+  World,
 } from './wasm/generated/flightsimulator_exec'
 
 /** What the panel asks the engine to reposition to. The engine owns the
@@ -186,13 +185,19 @@ export function draftNumber(draft: string | number | null, fallback: number): nu
 }
 
 // ---------------------------------------------------------------------------
-// The engine hands over its live layout as embind handles. It is read once per
-// loaded airport into plain objects, so the Vue tree neither owns native
+// The engine exposes the airport layout as property snapshots. It is read once
+// per loaded airport into plain objects, so the Vue tree neither owns native
 // handles nor touches the engine during rendering.
 // ---------------------------------------------------------------------------
 
 type AirportLayoutData = Omit<AirportMetadata, 'selectedKey'>
-type AirportWorld = NonNullable<graphics['world']>
+type AirportLayoutSource = {
+  approaches: World['approaches'] | null
+  runways: World['runways'] | null
+  parking: World['parking'] | null
+  holding_points: World['holding_points'] | null
+}
+type AirportWorld = World
 
 /** Reads an embind vector; malformed data degrades to an empty list. */
 const asItems = <T>(value: Iterable<T> | null | undefined): T[] => {
@@ -286,7 +291,7 @@ const toHolding = (raw: HoldingPoint, index: number): AirportHoldingView => ({
   painted: Boolean(raw.painted),
 })
 
-function buildLayout(raw: AirportLayout | null): AirportLayoutData {
+function buildLayout(raw: AirportLayoutSource | null): AirportLayoutData {
   if (!raw) return { approaches: [], runways: [], gates: [], holdings: [] }
 
   return {
@@ -310,7 +315,12 @@ let cachedLayout: { airportId: string; layout: AirportLayoutData } | null = null
 function readLayout(world: AirportWorld, airportId: string): AirportLayoutData {
   if (cachedLayout && cachedLayout.airportId === airportId) return cachedLayout.layout
 
-  const raw = typeof world.layout === 'function' ? world.layout() : null
+  const raw = {
+    approaches: world.approaches ?? null,
+    runways: world.runways ?? null,
+    parking: world.parking ?? null,
+    holding_points: world.holding_points ?? null,
+  }
   const layout = buildLayout(raw)
   cachedLayout = { airportId, layout }
   return layout
@@ -338,16 +348,14 @@ export function airportStatus(view: AirportView | null): string {
 
 /**
  * Embind getters are not reactive, so the caller resamples this on the UI tick.
- * The layout comes from one world.layout() call per loaded airport; only the
- * selection is read every tick, which is free by comparison.
+ * The layout comes from the four world list properties once per loaded airport;
+ * only the selection is read every tick, which is free by comparison.
  */
 export function snapshotAirport(
-  simulation: graphics,
+  world: AirportWorld | null,
   activeEndName: string | null = null,
+  airportVisible = false,
 ): AirportView {
-  // Identity belongs to the loaded world; the simulation only carries the
-  // airport visibility and view flags.
-  const world = simulation.world
   const airportId = world?.id ?? ''
   let metadata: AirportMetadata | null = null
 
@@ -365,7 +373,7 @@ export function snapshotAirport(
   }
 
   return {
-    airportVisible: simulation.airport_visible,
+    airportVisible,
     airportName: world?.airport_name ?? '',
     airportId,
     metadata,
