@@ -43496,6 +43496,7 @@ uniform bool technical;
 uniform bool grid;
 uniform bool paint;
 uniform bool lamp;
+uniform bool ribbon;
 // Technical-palette material class (see TechnicalMaterial in src/apt.hpp).
 uniform int material;
 out vec4 fragmentColor;
@@ -43529,6 +43530,11 @@ void main() {
             technical && worldNormal.z < 0.5 ? vec3(gray) : surfaceColor,
             1.0
         );
+        return;
+    }
+
+    if (ribbon) {
+        fragmentColor = vec4(surfaceColor, 0.22);
         return;
     }
 
@@ -43689,6 +43695,7 @@ uniform bool technical;
 uniform bool grid;
 uniform bool paint;
 uniform bool lamp;
+uniform bool ribbon;
 // Technical-palette material class (see TechnicalMaterial in src/apt.hpp).
 uniform int material;
 
@@ -43721,6 +43728,11 @@ void main() {
             technical && worldNormal.z < 0.5 ? vec3(gray) : surfaceColor,
             1.0
         );
+        return;
+    }
+
+    if (ribbon) {
+        gl_FragColor = vec4(surfaceColor, 0.22);
         return;
     }
 
@@ -131176,6 +131188,7 @@ uniform bool technical;
 uniform bool grid;
 uniform bool paint;
 uniform bool lamp;
+uniform bool ribbon;
 // Technical-palette material class (see TechnicalMaterial in src/apt.hpp).
 uniform int material;
 out vec4 fragmentColor;
@@ -131209,6 +131222,11 @@ void main() {
             technical && worldNormal.z < 0.5 ? vec3(gray) : surfaceColor,
             1.0
         );
+        return;
+    }
+
+    if (ribbon) {
+        fragmentColor = vec4(surfaceColor, 0.22);
         return;
     }
 
@@ -131369,6 +131387,7 @@ uniform bool technical;
 uniform bool grid;
 uniform bool paint;
 uniform bool lamp;
+uniform bool ribbon;
 // Technical-palette material class (see TechnicalMaterial in src/apt.hpp).
 uniform int material;
 
@@ -131401,6 +131420,11 @@ void main() {
             technical && worldNormal.z < 0.5 ? vec3(gray) : surfaceColor,
             1.0
         );
+        return;
+    }
+
+    if (ribbon) {
+        gl_FragColor = vec4(surfaceColor, 0.22);
         return;
     }
 

@@ -474,7 +474,8 @@ No input is required. The checklist tracks flight actions and their conditions; 
     'PFD + six instruments · matching displays.',
     async () => {
       simulation.set_pfd_display(false)
-      simulation.set_six_instruments_display(false)
+      simulation.set_six_instruments_visible(false)
+      simulation.set_nfd_visible(false)
       const instrumentSteps = [
         {
           name: 'Altimeter',
@@ -530,7 +531,7 @@ No input is required. The checklist tracks flight actions and their conditions; 
 
       instrumentSteps.forEach((instrument) => instrument.setters.forEach((setter) => setter(false)))
       simulation.set_pfd_display(true)
-      simulation.set_six_instruments_display(true)
+      simulation.set_six_instruments_visible(true)
       for (const instrument of instrumentSteps) {
         await replacePrompt(`Instruments · ${instrument.name}`)
         await step(() => instrument.setters.forEach((setter) => setter(true)), 2000)

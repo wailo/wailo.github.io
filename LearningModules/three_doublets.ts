@@ -295,6 +295,7 @@ export async function main(context: ScriptContext) {
 
     simulation.reset_simulation()
     simulation.set_pfd_display(false)
+    simulation.set_nfd_visible(false)
 
     reposition_status = await repositionWithAutopilot(
       context,
