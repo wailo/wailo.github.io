@@ -2,6 +2,7 @@
 import { onUnmounted, ref } from 'vue'
 import AccountAccess from './AccountAccess.vue'
 import { pb } from '../Pocketbase/pocketbase'
+import { ACCOUNTS_ENABLED } from '../Pocketbase/accountAvailability'
 
 const emit = defineEmits<{
   (event: 'onLogin', url: string, authToken: string, name: string): void
@@ -56,7 +57,7 @@ const handleLogout = () => {
 
     <!-- Keep auth initialization mounted even when account controls are collapsed. -->
     <div v-show="settingsOpen" class="border-b border-simElementBorder/75 p-2">
-      <p v-if="!isLoggedIn" class="mb-2 text-xs text-mutedText">
+      <p v-if="!isLoggedIn && ACCOUNTS_ENABLED" class="mb-2 text-xs text-mutedText">
         Sign in or create an account to join a classroom and save progress.
       </p>
       <AccountAccess compact initial-view="choice" @login="handleLogin" @logout="handleLogout" />

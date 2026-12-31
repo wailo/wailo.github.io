@@ -680,6 +680,7 @@ import {
 } from '../AirportState'
 import Whiteboard from './Whiteboard.vue'
 import { pb } from '../Pocketbase/pocketbase'
+import { ACCOUNTS_ENABLED } from '../Pocketbase/accountAvailability'
 import {
   ensureFreshSession,
   licenceBaseUrl,
@@ -1416,9 +1417,9 @@ type StagePanel =
 const STAGE_CAPACITY = 2
 // A signed-out pilot session starts with the classroom drawer open, so the
 // account controls (create account / sign in) are visible without hunting for
-// the HUD. The simulator itself still loads normally and remains usable as a
-// guest.
-const openStage = ref<StagePanel[]>(pb.authStore.isValid ? [] : ['classroom'])
+// the HUD. While accounts are disabled for backend maintenance, leave the
+// drawer closed so the simulator opens straight into the cockpit.
+const openStage = ref<StagePanel[]>(ACCOUNTS_ENABLED && !pb.authStore.isValid ? ['classroom'] : [])
 const stageHas = (panel: StagePanel) => openStage.value.includes(panel)
 const openStagePanel = (panel: StagePanel) => {
   if (stageHas(panel)) return

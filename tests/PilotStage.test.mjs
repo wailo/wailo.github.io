@@ -133,11 +133,11 @@ test('the HUD separates the deck and stage clusters with a vertical divider', ()
   assert.doesNotMatch(hud, /stageCount|stageCapacity/, 'no stage occupancy counter')
 })
 
-test('a signed-out pilot session starts with the classroom drawer open', () => {
+test('a signed-out pilot session only auto-opens the classroom drawer when accounts are enabled', () => {
   assert.match(
     sim,
-    /const openStage = ref<StagePanel\[\]>\(pb\.authStore\.isValid \? \[\] : \['classroom'\]\)/,
-    'the sign-in drawer must open by itself for guests, and stay closed for signed-in users',
+    /const openStage = ref<StagePanel\[\]>\(\s*ACCOUNTS_ENABLED && !pb\.authStore\.isValid \? \['classroom'\] : \[\]/,
+    'guests get the sign-in drawer only while account access is enabled',
   )
 })
 

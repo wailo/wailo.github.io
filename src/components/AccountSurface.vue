@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AccountAccess from './AccountAccess.vue'
 import { licenceLabel, licenceNeedsAttention, type LicenceState } from '../Pocketbase/licence'
+import { ACCOUNTS_ENABLED } from '../Pocketbase/accountAvailability'
 
 const props = withDefaults(
   defineProps<{
@@ -54,7 +55,7 @@ const licenceClass = computed(() => {
       {{ props.licenceDetail || 'The licence check did not complete. Reload the simulator.' }}
     </p>
 
-    <p v-if="!props.accountAuthenticated" class="text-mutedText">
+    <p v-if="!props.accountAuthenticated && ACCOUNTS_ENABLED" class="text-mutedText">
       Sign in or create an account to join a classroom and save progress.
     </p>
 

@@ -9,6 +9,7 @@ import {
   normalizeAccountCode,
 } from '../Pocketbase/accountCode'
 import { pb } from '../Pocketbase/pocketbase'
+import { ACCOUNTS_ENABLED, ACCOUNTS_UNAVAILABLE_MESSAGE } from '../Pocketbase/accountAvailability'
 
 type AccountFlowState = 'choice' | 'create' | 'generated' | 'signin' | 'authenticated'
 
@@ -210,7 +211,15 @@ onUnmounted(() => {
     class="account-access grid min-w-0 text-left"
     :class="compact ? 'account-access--compact gap-1 text-xs' : 'gap-3 text-sm'"
   >
-    <div v-if="flow === 'authenticated'" class="grid gap-3">
+    <p
+      v-if="!ACCOUNTS_ENABLED && flow !== 'authenticated'"
+      class="text-xs text-mutedText"
+      role="status"
+    >
+      {{ ACCOUNTS_UNAVAILABLE_MESSAGE }}
+    </p>
+
+    <div v-else-if="flow === 'authenticated'" class="grid gap-3">
       <div class="flex min-w-0 items-center gap-2">
         <span :class="compact ? 'text-simActiveButton' : 'text-green-400'" aria-hidden="true"
           >●</span

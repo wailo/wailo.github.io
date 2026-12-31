@@ -6,6 +6,7 @@ import AccountSurface from './AccountSurface.vue'
 import ClassRoom from './ClassRoom.vue'
 import type { CheckpointData, LessonAIRequest, LessonAIResponse } from '../ScriptContext'
 import type { LicenceState } from '../Pocketbase/licence'
+import { ACCOUNTS_ENABLED, ACCOUNTS_UNAVAILABLE_MESSAGE } from '../Pocketbase/accountAvailability'
 
 const props = withDefaults(
   defineProps<{
@@ -83,7 +84,11 @@ defineExpose({
     :status="props.online ? props.roomId || 'Online' : 'Offline'"
     :active="props.online || props.handAttention"
     :flash="props.handAttention"
-    :hidden-tabs="props.variant === 'drawer' ? ['Account'] : []"
+    :hidden-tabs="
+      props.variant === 'drawer' || (!ACCOUNTS_ENABLED && !props.accountAuthenticated)
+        ? ['Account']
+        : []
+    "
     @header-dblclick="props.variant === 'panel' && emit('maximize')"
   >
     <template #header-actions>
@@ -100,41 +105,49 @@ defineExpose({
 
     <template #Classroom>
       <div class="flex h-full w-full flex-col">
-        <Accounts
-          v-if="props.variant === 'drawer' && props.simModuleLoaded"
-          :class="{ 'order-last': props.accountAuthenticated }"
-          @onLogin="
-            (url: string, authToken: string, name: string) => emit('login', url, authToken, name)
-          "
-          @onLogout="emit('logout')"
-        />
-        <ClassRoom
-          v-if="props.dataDisplayReady && props.accountAuthenticated"
-          class="min-h-0 flex-1"
-          :account-name="props.accountName"
-          @apiDataEvent="(data: PeerApiData) => emit('api-data', data)"
-          @apiScriptEvent="(data: PeerScriptData) => emit('api-script', data)"
-          @wb-event="(data: PeerWhiteBoardata) => emit('whiteboard', data)"
-          @instructor-command="(command: ClassroomCommand) => emit('instructor-command', command)"
-          @announcement="(message: string) => emit('announcement', message)"
-          @exercise-start="
-            (exercise: ClassroomExerciseAssignment) => emit('exercise-start', exercise)
-          "
-          @exercise-stop="emit('exercise-stop')"
-          ref="classroomRef"
-          @classroomConnection="(online: boolean) => emit('connection', online)"
-          @classroomRoom="(roomId: string) => emit('room', roomId)"
-          @hand-attention="(pending: boolean) => emit('hand-attention', pending)"
-        />
         <div
-          v-else-if="props.variant === 'panel'"
+          v-if="!ACCOUNTS_ENABLED && !props.accountAuthenticated"
           class="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-3 py-4 text-center text-xs"
         >
-          <p class="text-mutedText">
-            Sign in to join a classroom, see who is online and save your progress.
-          </p>
-          <button type="button" class="account-cta" @click="openAccountTab">Open account</button>
+          <p class="text-mutedText">{{ ACCOUNTS_UNAVAILABLE_MESSAGE }}</p>
         </div>
+        <template v-else>
+          <Accounts
+            v-if="props.variant === 'drawer' && props.simModuleLoaded"
+            :class="{ 'order-last': props.accountAuthenticated }"
+            @onLogin="
+              (url: string, authToken: string, name: string) => emit('login', url, authToken, name)
+            "
+            @onLogout="emit('logout')"
+          />
+          <ClassRoom
+            v-if="props.dataDisplayReady && props.accountAuthenticated"
+            class="min-h-0 flex-1"
+            :account-name="props.accountName"
+            @apiDataEvent="(data: PeerApiData) => emit('api-data', data)"
+            @apiScriptEvent="(data: PeerScriptData) => emit('api-script', data)"
+            @wb-event="(data: PeerWhiteBoardata) => emit('whiteboard', data)"
+            @instructor-command="(command: ClassroomCommand) => emit('instructor-command', command)"
+            @announcement="(message: string) => emit('announcement', message)"
+            @exercise-start="
+              (exercise: ClassroomExerciseAssignment) => emit('exercise-start', exercise)
+            "
+            @exercise-stop="emit('exercise-stop')"
+            ref="classroomRef"
+            @classroomConnection="(online: boolean) => emit('connection', online)"
+            @classroomRoom="(roomId: string) => emit('room', roomId)"
+            @hand-attention="(pending: boolean) => emit('hand-attention', pending)"
+          />
+          <div
+            v-else-if="props.variant === 'panel'"
+            class="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-3 py-4 text-center text-xs"
+          >
+            <p class="text-mutedText">
+              Sign in to join a classroom, see who is online and save your progress.
+            </p>
+            <button type="button" class="account-cta" @click="openAccountTab">Open account</button>
+          </div>
+        </template>
       </div>
     </template>
 
