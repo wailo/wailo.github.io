@@ -2,6 +2,7 @@
 import { computed, onBeforeMount, ref } from 'vue'
 import wButton from './wButton.vue'
 import wInput from './wInput.vue'
+import EnumSelect from './EnumSelect.vue'
 import type { SimulationProperties } from '../wasm/siminterface'
 
 const props = defineProps<{
@@ -52,21 +53,6 @@ const collapseAllFlightModelGroups = () => {
 const expandAllFlightModelGroups = () => {
   collapsedFlightModelGroups.value = new Set()
   saveCollapsedFlightModelGroups()
-}
-
-const openEnumPicker = (event: MouseEvent) => {
-  if (event.target instanceof HTMLSelectElement) return
-  const select = (event.currentTarget as HTMLElement).querySelector('select')
-  if (!select) return
-
-  const picker = select as HTMLSelectElement & { showPicker?: () => void }
-  event.preventDefault()
-  try {
-    if (picker.showPicker) picker.showPicker()
-    else picker.click()
-  } catch {
-    picker.focus()
-  }
 }
 
 onBeforeMount(() => {
@@ -194,32 +180,14 @@ onBeforeMount(() => {
           />
         </div>
         <!-- Enum Input -->
-        <label
+        <EnumSelect
           v-else-if="sim_prop.type === 'enum' && sim_prop.enumValues"
-          class="flightmodel-value enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground"
-          @click="openEnumPicker"
-        >
-          <select
-            class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
-            :value="sim_prop.inputValue"
-            @change="
-              (e) => {
-                const value = (e.target as HTMLSelectElement).value
-                const selected = sim_prop.enumValues?.find((v) => String(v.enumValue) === value)
-                sim_prop.setterFunc?.(selected?.enumValue)
-              }
-            "
-          >
-            <option
-              v-for="value in sim_prop.enumValues"
-              :key="value.enumName"
-              :value="String(value.enumValue)"
-            >
-              {{ value.enumName }}
-            </option>
-          </select>
-          <span class="enum-chevron" aria-hidden="true">⌄</span>
-        </label>
+          class="flightmodel-value"
+          :model-value="sim_prop.inputValue"
+          :enum-values="sim_prop.enumValues"
+          :label="sim_prop.label"
+          :setter="sim_prop.setterFunc"
+        />
       </div>
     </template>
 

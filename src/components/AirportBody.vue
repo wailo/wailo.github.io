@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { draftNumber } from '../AirportState'
+import EnumSelect from './EnumSelect.vue'
 import type {
   ApproachCourseRequest,
   ApproachGlideslopeRequest,
@@ -539,26 +540,14 @@ const placeAtThreshold = () => {
   <div class="flex w-full min-w-0 flex-col self-start">
     <!-- Airport selector mirrors the Controls active_airport enum. -->
     <div class="flex h-5 min-w-0 items-center justify-between gap-1 px-1">
-      <label
+      <EnumSelect
         v-if="airportOptions.length"
-        class="relative flex h-5 min-w-0 flex-1 cursor-pointer items-center border border-simElementBorder/75 bg-simInputBackground text-secondary"
-      >
-        <select
-          class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-[0.6rem] uppercase tracking-wider outline-none"
-          :value="String(activeAirport)"
-          aria-label="Select airport"
-          @change="selectAirport"
-        >
-          <option
-            v-for="option in airportOptions"
-            :key="option.enumName"
-            :value="String(option.enumValue)"
-          >
-            {{ option.enumName }}
-          </option>
-        </select>
-        <span class="pointer-events-none px-1 text-[0.6rem]" aria-hidden="true">▾</span>
-      </label>
+        compact
+        :model-value="activeAirport"
+        :enum-values="airportOptions"
+        label="Select airport"
+        :setter="selectAirport"
+      />
       <button
         type="button"
         class="shrink-0"

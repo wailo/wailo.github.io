@@ -81,17 +81,21 @@
         v-if="isInstructor && isOnline"
         class="flex min-h-6 flex-wrap items-center gap-2 px-2 text-secondary"
       >
-        <label
+        <div
           class="flex items-center gap-1"
           title="Feedback debriefs use lesson evidence. Policy changes apply to new requests."
         >
           Feedback
-          <select v-model="aiPolicy" class="h-5 bg-simInputBackground px-1 text-secondary">
+          <select
+            v-model="aiPolicy"
+            class="h-5 bg-simInputBackground px-1 text-secondary"
+            aria-label="AI feedback policy"
+          >
             <option value="off">OFF</option>
             <option value="review">REVIEW</option>
             <option value="automatic">AUTO</option>
           </select>
-        </label>
+        </div>
         <span class="text-xs">{{ aiJobIndex.pendingCount }} pending</span>
       </div>
 

@@ -331,32 +331,13 @@
                 :inputStep="input.step"
                 class="border border-simElementBorder/75"
               />
-              <label
+              <EnumSelect
                 v-else-if="input.type === 'enum' && input.enumValues"
-                class="enum-control relative flex min-w-0 cursor-pointer items-stretch border border-simElementBorder/75 bg-simInputBackground text-secondary"
-                @click="openEnumPicker"
-              >
-                <select
-                  class="h-full min-w-0 flex-1 cursor-pointer appearance-none bg-transparent px-1 text-secondary outline-none"
-                  :value="input.inputValue"
-                  @change="
-                    (e) => {
-                      const value = (e.target as HTMLSelectElement).value
-                      const selected = input.enumValues?.find((v) => String(v.enumValue) === value)
-                      input.setterFunc?.(selected?.enumValue)
-                    }
-                  "
-                >
-                  <option
-                    v-for="value in input.enumValues"
-                    :key="value.enumName"
-                    :value="String(value.enumValue)"
-                  >
-                    {{ value.enumName }}
-                  </option>
-                </select>
-                <span class="enum-chevron" aria-hidden="true">⌄</span>
-              </label>
+                :model-value="input.inputValue"
+                :enum-values="input.enumValues"
+                :label="input.label"
+                :setter="input.setterFunc"
+              />
             </template>
           </div>
         </template>
@@ -653,6 +634,7 @@ import wButton from './wButton.vue'
 import ClassroomSurface from './ClassroomSurface.vue'
 import FlightModelSurface from './FlightModelSurface.vue'
 import ControlsSurface from './ControlsSurface.vue'
+import EnumSelect from './EnumSelect.vue'
 import JoystickSurface from './JoystickSurface.vue'
 import LearningModulesSurface from './LearningModulesSurface.vue'
 import SimDataDisplay from './DataDisplay.vue'
@@ -1295,21 +1277,6 @@ let maximumRunDependencies = 0
 const formatMegabytes = (bytes: number) => {
   const megabytes = bytes / (1024 * 1024)
   return megabytes.toFixed(megabytes >= 10 ? 1 : 2)
-}
-
-const openEnumPicker = (event: MouseEvent) => {
-  if (event.target instanceof HTMLSelectElement) return
-  const select = (event.currentTarget as HTMLElement).querySelector('select')
-  if (!select) return
-
-  const picker = select as HTMLSelectElement & { showPicker?: () => void }
-  event.preventDefault()
-  try {
-    if (picker.showPicker) picker.showPicker()
-    else picker.click()
-  } catch {
-    picker.focus()
-  }
 }
 
 const updateLoadingStatus = (status: string) => {
